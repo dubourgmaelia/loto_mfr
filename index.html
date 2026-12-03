@@ -216,31 +216,22 @@
             🎱 Tirer un numéro
           </button>
 
-          <!-- Choix du temps de tirage automatique (liste rapide + valeur libre en secondes) -->
-          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-slate-700">
-            <span>Temps entre 2 tirages :</span>
-            <div class="flex items-center gap-1.5">
-              <select id="auto-delay-preset" onchange="onPresetDelayChange()" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold cursor-pointer">
-                <option value="2">2s</option>
-                <option value="3">3s</option>
-                <option value="5" selected>5s</option>
-                <option value="8">8s</option>
-                <option value="10">10s</option>
-                <option value="15">15s</option>
-              </select>
-              <input id="auto-delay-seconds" type="number" min="1" max="120" value="5" onchange="onCustomDelayChange()" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold text-center" />
-              <span>s</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-auto" onclick="toggleAutoDraw()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
+          <!-- Sélecteur de fréquence + bouton Auto + Nouvelle partie -->
+          <div class="grid grid-cols-12 gap-2">
+            <select id="auto-interval-select" onchange="onAutoIntervalChange()" aria-label="Fréquence du tirage automatique" class="col-span-5 px-2.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-900 font-bold text-sm cursor-pointer focus:border-red-600 focus:outline-none">
+              <option value="3">Toutes les 3s</option>
+              <option value="5" selected>Toutes les 5s</option>
+              <option value="8">Toutes les 8s</option>
+              <option value="12">Toutes les 12s</option>
+            </select>
+            <button id="btn-auto" onclick="toggleAutoDraw()" class="col-span-7 py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
               ⏱️ Auto (5s) : OFF
             </button>
-            <button onclick="resetGame()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
-              🔄 Nouvelle partie
-            </button>
           </div>
+
+          <button onclick="resetGame()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+            🔄 Nouvelle partie
+          </button>
         </div>
       </div>
 
@@ -520,7 +511,7 @@
 
       buildHostBoard();
       updateHostStageUI();
-      updateAutoButtonText();
+      updateAutoButtonLabel();
 
       const baseUrl = window.location.href.split('?')[0];
       const inviteUrl = `${baseUrl}?room=${roomCode}`;
@@ -607,55 +598,33 @@
       broadcastState();
     }
 
-    // ==========================================
-    // CHOIX DU TEMPS DE TIRAGE AUTOMATIQUE
-    // ==========================================
-    function getSelectedDelaySeconds() {
-      const input = document.getElementById('auto-delay-seconds');
-      let sec = parseInt(input.value, 10);
-      if (isNaN(sec) || sec < 1) sec = 1;
-      if (sec > 120) sec = 120;
-      input.value = sec;
-      return sec;
+    function getSelectedIntervalMs() {
+      const sel = document.getElementById('auto-interval-select');
+      const sec = sel ? parseInt(sel.value, 10) : 5;
+      return (isNaN(sec) || sec < 1 ? 5 : sec) * 1000;
     }
 
-    function onPresetDelayChange() {
-      const preset = document.getElementById('auto-delay-preset').value;
-      document.getElementById('auto-delay-seconds').value = preset;
-      restartAutoIntervalIfRunning();
-      updateAutoButtonText();
-    }
-
-    function onCustomDelayChange() {
-      const sec = getSelectedDelaySeconds();
-      const preset = document.getElementById('auto-delay-preset');
-      const matchingOption = Array.from(preset.options).find(opt => Number(opt.value) === sec);
-      if (matchingOption) {
-        preset.value = String(sec);
-      }
-      restartAutoIntervalIfRunning();
-      updateAutoButtonText();
-    }
-
-    function restartAutoIntervalIfRunning() {
-      if (!autoDrawTimer) return;
-      clearInterval(autoDrawTimer);
-      const ms = getSelectedDelaySeconds() * 1000;
-      autoDrawTimer = setInterval(() => {
-        if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
-          toggleAutoDraw();
-        } else {
-          drawNextNumber();
-        }
-      }, ms);
-    }
-
-    function updateAutoButtonText() {
-      const sec = getSelectedDelaySeconds();
+    function updateAutoButtonLabel() {
+      const sel = document.getElementById('auto-interval-select');
       const btn = document.getElementById('btn-auto');
-      if (!btn) return;
-      const stateLabel = autoDrawTimer ? 'ON' : 'OFF';
-      btn.textContent = `⏱️ Auto (${sec}s) : ${stateLabel}`;
+      if (!sel || !btn) return;
+      const sec = sel.value;
+      const status = autoDrawTimer ? 'ON' : 'OFF';
+      btn.textContent = `⏱️ Auto (${sec}s) : ${status}`;
+    }
+
+    function onAutoIntervalChange() {
+      updateAutoButtonLabel();
+      if (autoDrawTimer) {
+        clearInterval(autoDrawTimer);
+        autoDrawTimer = setInterval(() => {
+          if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
+            toggleAutoDraw();
+          } else {
+            drawNextNumber();
+          }
+        }, getSelectedIntervalMs());
+      }
     }
 
     function toggleAutoDraw() {
@@ -663,21 +632,20 @@
       if (autoDrawTimer) {
         clearInterval(autoDrawTimer);
         autoDrawTimer = null;
-        updateAutoButtonText();
+        updateAutoButtonLabel();
         btn.classList.remove('bg-emerald-200', 'text-emerald-950');
         btn.classList.add('bg-amber-100', 'text-amber-950');
       } else {
         drawNextNumber();
         if (drawnNumbers.length < 90 && currentStageIndex < STAGES.length) {
-          const ms = getSelectedDelaySeconds() * 1000;
           autoDrawTimer = setInterval(() => {
             if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
               toggleAutoDraw();
             } else {
               drawNextNumber();
             }
-          }, ms);
-          updateAutoButtonText();
+          }, getSelectedIntervalMs());
+          updateAutoButtonLabel();
           btn.classList.remove('bg-amber-100');
           btn.classList.add('bg-emerald-200', 'text-emerald-950');
         }
