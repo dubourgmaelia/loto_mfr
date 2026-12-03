@@ -79,11 +79,6 @@
       transform: scale(0.92);
     }
 
-    .carton-cell.locked {
-      cursor: not-allowed !important;
-      opacity: 0.7;
-    }
-
     .jeton {
       position: absolute;
       width: 78%;
@@ -129,6 +124,7 @@
         </button>
       </div>
 
+      <!-- Formulaire manuel si on n'a pas scanné le QR code -->
       <div id="manual-join-box" class="hidden mt-6 pt-6 border-t border-slate-200 text-left">
         <label class="block text-sm font-bold text-slate-700 mb-1">Code de salle (4 lettres)</label>
         <div class="flex gap-2">
@@ -143,8 +139,8 @@
 
   <!-- ECRAN ANIMATEUR (PC / PROJECTEUR) -->
   <div id="screen-host" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
-
-    <!-- BANDEAU OBJECTIF EN COURS -->
+    
+    <!-- BANDEAU OBJECTIF EN COURS (QUINE / DOUBLE QUINE / CARTON PLEIN) -->
     <div id="host-stage-banner" class="rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white">
       <div class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-200 mb-1">Objectif en cours</div>
       <div id="host-stage-text" class="text-2xl sm:text-4xl font-display font-bold tracking-wide drop-shadow">
@@ -181,7 +177,7 @@
           </span>
           <span id="host-player-count" class="px-2.5 py-0.5 rounded-full bg-red-700 text-white text-xs font-bold">0</span>
         </div>
-        <div id="host-players-list" class="text-xs text-slate-500 italic max-h-24 overflow-y-auto flex flex-wrap gap-1.5">
+        <div id="host-players-list" class="text-xs text-slate-500 italic max-h-20 overflow-y-auto flex flex-wrap gap-1.5">
           En attente de joueurs sur mobile...
         </div>
       </div>
@@ -189,7 +185,7 @@
 
     <!-- ZONE PRINCIPALE : BOULIER + GRILLE 1 A 90 -->
     <div class="grid lg:grid-cols-12 gap-5">
-
+      
       <!-- BOULIER -->
       <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-6 flex flex-col items-center justify-between">
         <div class="w-full flex items-center justify-between">
@@ -206,6 +202,7 @@
           </p>
         </div>
 
+        <!-- Historique des 5 derniers -->
         <div class="w-full mb-5">
           <div class="text-xs font-bold uppercase text-slate-400 text-center mb-2">Derniers numéros sortis</div>
           <div id="host-recent-balls" class="flex items-center justify-center gap-2 min-h-[40px]">
@@ -213,6 +210,7 @@
           </div>
         </div>
 
+        <!-- Boutons de contrôle -->
         <div class="w-full space-y-2.5">
           <button id="btn-draw" onclick="drawNextNumber()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-display text-xl font-bold shadow-lg active:scale-[0.99] transition cursor-pointer">
             🎱 Tirer un numéro
@@ -250,7 +248,7 @@
 
   <!-- ECRAN JOUEUR (SMARTPHONE) -->
   <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
-
+    
     <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS -->
     <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
       <div class="text-center mb-5">
@@ -286,7 +284,7 @@
 
     <!-- ETAPE 2 : PLATEAU DE JEU MOBILE -->
     <div id="player-game" class="hidden space-y-3 pb-6">
-
+      
       <!-- BANDEAU PALIER EN COURS SUR MOBILE -->
       <div id="player-stage-banner" class="rounded-2xl p-3 text-center shadow-md bg-gradient-to-r from-red-700 to-amber-600 text-white border border-amber-300">
         <div class="text-[11px] uppercase tracking-wider font-bold text-amber-200">Palier actuel</div>
@@ -294,12 +292,6 @@
           🎯 NOUS JOUONS LA QUINE
         </div>
         <div id="player-winners-bar" class="mt-1 flex flex-wrap justify-center gap-1.5 text-[11px]"></div>
-      </div>
-
-      <!-- BANDEAU JOUEUR ELIMINE APRES QUINE -->
-      <div id="player-eliminated-banner" class="hidden rounded-2xl p-3 text-center bg-slate-800 text-amber-200 border-2 border-amber-400 shadow-md">
-        <div class="font-display font-bold text-base">🏅 Vous avez déjà remporté la Quine !</div>
-        <div class="text-xs text-slate-300 mt-0.5">Vous ne pouvez plus jouer sur cette partie. Attendez la prochaine partie pour rejouer.</div>
       </div>
 
       <!-- Barre supérieure : Dernier numéro tiré -->
@@ -349,6 +341,9 @@
   </div>
 
   <script>
+    // ==========================================
+    // CONFIGURATION & ETAT GLOBAL DU JEU
+    // ==========================================
     const STAGES = [
       {
         id: 'quine',
@@ -392,24 +387,26 @@
 
     // Etat Animateur
     let drawnNumbers = [];
-    let currentStageIndex = 0;
+    let currentStageIndex = 0; // 0 = Quine, 1 = Double Quine, 2 = Carton Plein, 3 = Terminé
     let stageWinners = {
       quine: null,
       double_quine: null,
       carton_plein: null
     };
-    let connectedPlayers = {}; // peerId -> { conn, name, cards, eliminatedAfterQuine }
+    let connectedPlayers = {}; // peerId -> { conn, name, cards }
     let autoDrawTimer = null;
 
     // Etat Joueur
     let hostConnection = null;
     let selectedCardCount = 1;
-    let myCards = [];
+    let myCards = []; // [ { id, grid (3x9), marked: Set } ]
     let playerDrawnNumbers = [];
     let playerStageIndex = 0;
     let playerWinners = { quine: null, double_quine: null, carton_plein: null };
-    let isEliminatedAfterQuine = false;
 
+    // ==========================================
+    // INITIALISATION URL
+    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const joinCode = params.get('room');
@@ -434,14 +431,19 @@
       openPlayerScreen();
     }
 
+    // ==========================================
+    // GENERATION D'UN CARTON FRANCAIS 3x9 (15 NUMEROS)
+    // ==========================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
+        // 3 lignes x 9 colonnes, 5 numéros par ligne
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
         const colCounts = Array(9).fill(0);
         let valid = true;
 
         for (let r = 0; r < 3; r++) {
           const cols = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+          // Prioriser les colonnes encore vides sur la dernière ligne
           if (r === 2) {
             const emptyCols = cols.filter(c => colCounts[c] === 0);
             if (emptyCols.length > 5) { valid = false; break; }
@@ -457,6 +459,7 @@
 
         if (!valid || colCounts.some(count => count === 0)) continue;
 
+        // Remplir avec les nombres triés par colonne
         const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
         for (let c = 0; c < 9; c++) {
           const min = c === 0 ? 1 : c * 10;
@@ -484,7 +487,7 @@
     }
 
     // ==========================================
-    // MODE ANIMATEUR
+    // MODE ANIMATEUR (HOST)
     // ==========================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -504,6 +507,7 @@
       buildHostBoard();
       updateHostStageUI();
 
+      // Générer l'URL d'invitation et le QR code
       const baseUrl = window.location.href.split('?')[0];
       const inviteUrl = `${baseUrl}?room=${roomCode}`;
       new QRCode(document.getElementById('qrcode'), {
@@ -515,6 +519,7 @@
         correctLevel: QRCode.CorrectLevel.M
       });
 
+      // Initialiser PeerJS
       peer = new Peer(`loto-mfr-${roomCode}`);
       peer.on('connection', (conn) => {
         conn.on('data', (data) => handleHostMessage(conn, data));
@@ -547,7 +552,8 @@
     }
 
     function drawNextNumber() {
-      if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) return;
+      if (drawnNumbers.length >= 90) return;
+      if (currentStageIndex >= STAGES.length) return;
 
       const remaining = [];
       for (let i = 1; i <= 90; i++) {
@@ -556,6 +562,7 @@
       const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
       drawnNumbers.push(nextNum);
 
+      // Mise à jour visuelle du boulier
       const ballEl = document.getElementById('host-current-ball');
       ballEl.classList.remove('ball-pop');
       void ballEl.offsetWidth;
@@ -565,6 +572,7 @@
       document.getElementById('host-drawn-count').textContent = drawnNumbers.length;
       document.getElementById('host-ball-call').textContent = BALL_NICKNAMES[nextNum] || `Le numéro ${nextNum} !`;
 
+      // Mise à jour du tableau 1 à 90
       drawnNumbers.forEach((num, idx) => {
         const cell = document.getElementById(`board-num-${num}`);
         if (idx === drawnNumbers.length - 1) {
@@ -574,6 +582,7 @@
         }
       });
 
+      // Historique des 5 derniers
       const recentBox = document.getElementById('host-recent-balls');
       recentBox.innerHTML = '';
       drawnNumbers.slice(-5).reverse().forEach((num, idx) => {
@@ -617,18 +626,6 @@
       currentStageIndex = 0;
       stageWinners = { quine: null, double_quine: null, carton_plein: null };
 
-      // Réactiver tous les joueurs connectés pour la nouvelle partie
-      Object.values(connectedPlayers).forEach(player => {
-        player.eliminatedAfterQuine = false;
-        player.conn.send({
-          type: 'RESET_GAME',
-          drawnNumbers: [],
-          currentStageIndex: 0,
-          stageWinners
-        });
-      });
-
-      renderHostPlayers();
       document.getElementById('host-ball-number').textContent = '--';
       document.getElementById('host-drawn-count').textContent = '0';
       document.getElementById('host-ball-call').textContent = 'Nouvelle partie lancée !';
@@ -636,6 +633,16 @@
 
       buildHostBoard();
       updateHostStageUI();
+
+      // Envoyer un signal de réinitialisation avec nouveaux cartons aux joueurs
+      Object.values(connectedPlayers).forEach(player => {
+        player.conn.send({
+          type: 'RESET_GAME',
+          drawnNumbers: [],
+          currentStageIndex: 0,
+          stageWinners
+        });
+      });
     }
 
     function handleHostMessage(conn, data) {
@@ -643,8 +650,7 @@
         connectedPlayers[conn.peer] = {
           conn,
           name: data.name || 'Joueur',
-          cards: data.cards || [],
-          eliminatedAfterQuine: false
+          cards: data.cards || []
         };
         renderHostPlayers();
         conn.send({
@@ -660,19 +666,11 @@
       }
     }
 
+    // ==========================================
+    // VALIDATION OFFICIELLE DU PALIER (VERROUILLAGE)
+    // ==========================================
     function validatePlayerClaim(conn, data) {
-      const player = connectedPlayers[conn.peer];
-
-      // Joueur déjà éliminé après une Quine sur cette partie
-      if (player && player.eliminatedAfterQuine) {
-        conn.send({
-          type: 'CLAIM_RESULT',
-          valid: false,
-          reason: 'Vous avez déjà remporté la Quine sur cette partie : vous ne pouvez plus jouer avant la prochaine partie.'
-        });
-        return;
-      }
-
+      // Si la partie est déjà terminée
       if (currentStageIndex >= STAGES.length) {
         conn.send({ type: 'CLAIM_RESULT', valid: false, reason: 'La partie est déjà terminée !' });
         return;
@@ -680,6 +678,7 @@
 
       const activeStage = STAGES[currentStageIndex];
 
+      // Vérifier si le joueur réclame bien le palier actuel (sinon déjà remporté par quelqu'un d'autre)
       if (data.stageId !== activeStage.id) {
         conn.send({
           type: 'CLAIM_RESULT',
@@ -689,6 +688,8 @@
         return;
       }
 
+      // Vérifier côté animateur les cartons officiels du joueur par rapport aux numéros réellement tirés
+      const player = connectedPlayers[conn.peer];
       const cardsToCheck = (player && player.cards && player.cards.length) ? player.cards : (data.cards || []);
       const drawnSet = new Set(drawnNumbers);
 
@@ -716,27 +717,17 @@
         return;
       }
 
-      if (autoDrawTimer) toggleAutoDraw();
+      // VICTOIRE VALIDEE : VERROUILLAGE IMMEDIAT ET PASSAGE AU PALIER SUIVANT
+      if (autoDrawTimer) toggleAutoDraw(); // Pause auto pendant l'annonce
 
       const winnerName = (player && player.name) || data.playerName || 'Un joueur';
       stageWinners[activeStage.id] = winnerName;
+      currentStageIndex++; // Passe immédiatement au palier suivant (plus personne ne peut dire Quine !)
 
-      // Si le palier remporté est la QUINE, ce joueur ne peut plus jouer pour la suite de la partie
-      const eliminatedThisPlayer = (activeStage.id === 'quine');
-      if (eliminatedThisPlayer && player) {
-        player.eliminatedAfterQuine = true;
-      }
-
-      currentStageIndex++;
       updateHostStageUI();
-      renderHostPlayers();
       broadcastState();
 
-      // Prévenir le gagnant s'il est désormais hors jeu pour la suite de cette partie
-      if (eliminatedThisPlayer) {
-        conn.send({ type: 'ELIMINATED_AFTER_QUINE' });
-      }
-
+      // Annoncer la victoire à tous les appareils
       const announcement = {
         type: 'STAGE_WON',
         stageId: activeStage.id,
@@ -747,7 +738,7 @@
       };
 
       Object.values(connectedPlayers).forEach(p => p.conn.send(announcement));
-      showWinModal(activeStage.winTitle, winnerName, currentStageIndex, eliminatedThisPlayer);
+      showWinModal(activeStage.winTitle, winnerName, currentStageIndex);
     }
 
     function updateHostStageUI() {
@@ -797,13 +788,8 @@
       list.innerHTML = '';
       players.forEach(p => {
         const tag = document.createElement('span');
-        if (p.eliminatedAfterQuine) {
-          tag.className = 'px-2.5 py-1 rounded-lg bg-slate-200 border border-slate-300 text-slate-500 font-bold not-italic line-through';
-          tag.textContent = `🏅 ${p.name} (Hors jeu)`;
-        } else {
-          tag.className = 'px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-slate-800 font-bold not-italic shadow-2xs';
-          tag.textContent = `👤 ${p.name} (${p.cards.length}c)`;
-        }
+        tag.className = 'px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-slate-800 font-bold not-italic shadow-2xs';
+        tag.textContent = `👤 ${p.name} (${p.cards.length}c)`;
         list.appendChild(tag);
       });
     }
@@ -845,6 +831,7 @@
       btn.disabled = true;
       statusEl.textContent = 'Connexion à la salle en cours...';
 
+      // Générer les cartons du joueur
       myCards = [];
       for (let i = 0; i < selectedCardCount; i++) {
         myCards.push(generateFrenchCarton(i));
@@ -901,19 +888,12 @@
         updatePlayerStageUI();
       }
 
-      if (data.type === 'ELIMINATED_AFTER_QUINE') {
-        isEliminatedAfterQuine = true;
-        document.getElementById('player-eliminated-banner').classList.remove('hidden');
-        renderPlayerCards();
-        updatePlayerStageUI();
-      }
-
       if (data.type === 'STAGE_WON') {
         playerStageIndex = data.currentStageIndex;
         playerWinners = data.stageWinners;
         updatePlayerStageUI();
         document.getElementById('player-claim-feedback').textContent = '';
-        showWinModal(data.winTitle, data.winnerName, playerStageIndex, isEliminatedAfterQuine && data.stageId === 'quine');
+        showWinModal(data.winTitle, data.winnerName, playerStageIndex);
       }
 
       if (data.type === 'CLAIM_RESULT') {
@@ -925,26 +905,10 @@
       }
 
       if (data.type === 'RESET_GAME') {
-        isEliminatedAfterQuine = false;
-        document.getElementById('player-eliminated-banner').classList.add('hidden');
         playerDrawnNumbers = [];
         playerStageIndex = 0;
         playerWinners = { quine: null, double_quine: null, carton_plein: null };
-
-        // Générer de nouveaux cartons pour la nouvelle partie
-        myCards = [];
-        for (let i = 0; i < selectedCardCount; i++) {
-          myCards.push(generateFrenchCarton(i));
-        }
-
-        if (hostConnection && hostConnection.open) {
-          hostConnection.send({
-            type: 'JOIN',
-            name: document.getElementById('player-name-input').value.trim() || 'Joueur',
-            cards: myCards.map(c => ({ id: c.id, grid: c.grid }))
-          });
-        }
-
+        myCards.forEach(c => c.marked.clear());
         renderPlayerCards();
         updatePlayerStageUI();
         document.getElementById('player-last-ball').textContent = '--';
@@ -961,21 +925,14 @@
       if (playerStageIndex < STAGES.length) {
         const current = STAGES[playerStageIndex];
         stageTextEl.textContent = current.bannerText;
-
-        if (isEliminatedAfterQuine) {
-          claimBtn.textContent = '🚫 Éliminé après Quine (attente nouvelle partie)';
-          claimBtn.disabled = true;
-          claimBtn.className = 'w-full py-3 px-4 rounded-xl bg-slate-300 text-slate-600 font-display text-base font-bold cursor-not-allowed';
-        } else {
-          claimBtn.textContent = current.claimLabel;
-          claimBtn.disabled = false;
-          claimBtn.className = 'w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-600 hover:to-red-700 text-white font-display text-lg font-bold shadow active:scale-[0.98] transition cursor-pointer';
-        }
+        claimBtn.textContent = current.claimLabel;
+        claimBtn.disabled = false;
+        claimBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       } else {
         stageTextEl.textContent = '🏆 PARTIE TERMINÉE !';
         claimBtn.textContent = 'Partie terminée';
         claimBtn.disabled = true;
-        claimBtn.className = 'w-full py-3 px-4 rounded-xl bg-slate-300 text-slate-600 font-display text-base font-bold cursor-not-allowed';
+        claimBtn.classList.add('opacity-50', 'cursor-not-allowed');
       }
 
       renderWinnersBar('player-winners-bar', playerWinners);
@@ -985,15 +942,15 @@
       const container = document.getElementById('player-cards-container');
       container.innerHTML = '';
 
-      myCards.forEach((card) => {
+      myCards.forEach((card, cardIdx) => {
         const wrapper = document.createElement('div');
-        wrapper.className = `bg-white rounded-2xl border-2 p-3 shadow-sm ${isEliminatedAfterQuine ? 'border-slate-300 opacity-75' : 'border-amber-200'}`;
+        wrapper.className = 'bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm';
 
         const header = document.createElement('div');
         header.className = 'flex items-center justify-between mb-2 px-1';
         header.innerHTML = `
           <span class="font-display font-bold text-red-800 text-sm">Carton n°${card.id}</span>
-          <span class="text-[11px] font-semibold text-slate-500">${isEliminatedAfterQuine ? 'Carton verrouillé (Quine gagnée)' : 'Touchez un numéro pour poser un jeton'}</span>
+          <span class="text-[11px] font-semibold text-slate-500">Touchez un numéro pour poser un jeton</span>
         `;
         wrapper.appendChild(header);
 
@@ -1008,7 +965,7 @@
             if (val === null) {
               cell.className = 'carton-cell empty';
             } else {
-              cell.className = `carton-cell number text-base sm:text-lg ${isEliminatedAfterQuine ? 'locked' : ''}`;
+              cell.className = 'carton-cell number text-base sm:text-lg';
               cell.textContent = val;
 
               if (card.marked.has(val)) {
@@ -1017,16 +974,14 @@
                 cell.appendChild(jeton);
               }
 
-              if (!isEliminatedAfterQuine) {
-                cell.onclick = () => {
-                  if (card.marked.has(val)) {
-                    card.marked.delete(val);
-                  } else {
-                    card.marked.add(val);
-                  }
-                  renderPlayerCards();
-                };
-              }
+              cell.onclick = () => {
+                if (card.marked.has(val)) {
+                  card.marked.delete(val);
+                } else {
+                  card.marked.add(val);
+                }
+                renderPlayerCards();
+              };
             }
             gridEl.appendChild(cell);
           }
@@ -1038,7 +993,7 @@
     }
 
     function claimCurrentStage() {
-      if (!hostConnection || isEliminatedAfterQuine || playerStageIndex >= STAGES.length) return;
+      if (!hostConnection || playerStageIndex >= STAGES.length) return;
       const activeStage = STAGES[playerStageIndex];
 
       const fb = document.getElementById('player-claim-feedback');
@@ -1053,12 +1008,14 @@
       });
     }
 
-    function showWinModal(winTitle, winnerName, nextStageIndex, justEliminatedSelf) {
+    // ==========================================
+    // MODALE DE VICTOIRE & CONFETTIS
+    // ==========================================
+    function showWinModal(winTitle, winnerName, nextStageIndex) {
       document.getElementById('win-modal-badge').textContent = winTitle;
       document.getElementById('win-modal-title').textContent = `Bravo ${winnerName} !`;
-      document.getElementById('win-modal-desc').textContent = justEliminatedSelf
-        ? `Vous avez remporté la Quine ! Vous êtes désormais hors jeu pour le reste de cette partie et pourrez rejouer dès la prochaine partie.`
-        : `${winnerName} remporte ce palier ! Plus personne ne peut réclamer ce lot.`;
+      document.getElementById('win-modal-desc').textContent =
+        `${winnerName} remporte ce palier ! Plus personne ne peut réclamer ce lot.`;
 
       const nextBox = document.getElementById('win-modal-next');
       if (nextStageIndex < STAGES.length) {
