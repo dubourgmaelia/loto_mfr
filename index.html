@@ -216,7 +216,6 @@
             🎱 Tirer un numéro
           </button>
 
-          <!-- Sélecteur de fréquence + bouton Auto + Nouvelle partie -->
           <div class="grid grid-cols-12 gap-2">
             <select id="auto-interval-select" onchange="onAutoIntervalChange()" aria-label="Fréquence du tirage automatique" class="col-span-5 px-2.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-900 font-bold text-sm cursor-pointer focus:border-red-600 focus:outline-none">
               <option value="3">Toutes les 3s</option>
@@ -257,14 +256,14 @@
   <!-- ECRAN JOUEUR (SMARTPHONE) -->
   <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
 
-    <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS -->
+    <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS (1 A 6 MAXI) -->
     <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
       <div class="text-center mb-5">
         <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold uppercase">
           Salle <span id="player-room-label">----</span>
         </span>
         <h2 class="text-2xl font-bold text-slate-900 mt-2">Rejoindre le Loto</h2>
-        <p class="text-sm text-slate-600">Entrez votre prénom et choisissez vos cartons</p>
+        <p class="text-sm text-slate-600">Entrez votre prénom et choisissez vos cartons (6 maxi)</p>
       </div>
 
       <div class="space-y-4">
@@ -274,11 +273,14 @@
         </div>
 
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Nombre de cartons</label>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Nombre de cartons (1 à 6 maxi)</label>
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="selectCardCount(1)" id="card-opt-1" class="card-opt py-3 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold cursor-pointer">1 carton</button>
-            <button type="button" onclick="selectCardCount(2)" id="card-opt-2" class="card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer">2 cartons</button>
-            <button type="button" onclick="selectCardCount(3)" id="card-opt-3" class="card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer">3 cartons</button>
+            <button type="button" onclick="selectCardCount(1)" id="card-opt-1" class="card-opt py-2.5 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold text-sm cursor-pointer">1 carton</button>
+            <button type="button" onclick="selectCardCount(2)" id="card-opt-2" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">2 cartons</button>
+            <button type="button" onclick="selectCardCount(3)" id="card-opt-3" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">3 cartons</button>
+            <button type="button" onclick="selectCardCount(4)" id="card-opt-4" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">4 cartons</button>
+            <button type="button" onclick="selectCardCount(5)" id="card-opt-5" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">5 cartons</button>
+            <button type="button" onclick="selectCardCount(6)" id="card-opt-6" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">6 cartons</button>
           </div>
         </div>
 
@@ -349,9 +351,8 @@
   </div>
 
   <script>
-    // ==========================================
-    // CONFIGURATION & ETAT GLOBAL DU JEU
-    // ==========================================
+    const MAX_CARDS = 6;
+
     const STAGES = [
       {
         id: 'quine',
@@ -395,26 +396,23 @@
 
     // Etat Animateur
     let drawnNumbers = [];
-    let currentStageIndex = 0; // 0 = Quine, 1 = Double Quine, 2 = Carton Plein, 3 = Terminé
+    let currentStageIndex = 0;
     let stageWinners = {
       quine: null,
       double_quine: null,
       carton_plein: null
     };
-    let connectedPlayers = {}; // peerId -> { conn, name, cards }
+    let connectedPlayers = {};
     let autoDrawTimer = null;
 
     // Etat Joueur
     let hostConnection = null;
     let selectedCardCount = 1;
-    let myCards = []; // [ { id, grid (3x9), marked: Set } ]
+    let myCards = [];
     let playerDrawnNumbers = [];
     let playerStageIndex = 0;
     let playerWinners = { quine: null, double_quine: null, carton_plein: null };
 
-    // ==========================================
-    // INITIALISATION URL
-    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const joinCode = params.get('room');
@@ -439,9 +437,6 @@
       openPlayerScreen();
     }
 
-    // ==========================================
-    // GENERATION D'UN CARTON FRANCAIS 3x9 (15 NUMEROS)
-    // ==========================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
@@ -491,9 +486,6 @@
       }
     }
 
-    // ==========================================
-    // MODE ANIMATEUR (HOST)
-    // ==========================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -556,8 +548,7 @@
     }
 
     function drawNextNumber() {
-      if (drawnNumbers.length >= 90) return;
-      if (currentStageIndex >= STAGES.length) return;
+      if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) return;
 
       const remaining = [];
       for (let i = 1; i <= 90; i++) {
@@ -678,10 +669,11 @@
 
     function handleHostMessage(conn, data) {
       if (data.type === 'JOIN') {
+        const safeCards = (data.cards || []).slice(0, MAX_CARDS);
         connectedPlayers[conn.peer] = {
           conn,
           name: data.name || 'Joueur',
-          cards: data.cards || []
+          cards: safeCards
         };
         renderHostPlayers();
         conn.send({
@@ -697,9 +689,6 @@
       }
     }
 
-    // ==========================================
-    // VALIDATION OFFICIELLE DU PALIER (VERROUILLAGE)
-    // ==========================================
     function validatePlayerClaim(conn, data) {
       if (currentStageIndex >= STAGES.length) {
         conn.send({ type: 'CLAIM_RESULT', valid: false, reason: 'La partie est déjà terminée !' });
@@ -718,7 +707,7 @@
       }
 
       const player = connectedPlayers[conn.peer];
-      const cardsToCheck = (player && player.cards && player.cards.length) ? player.cards : (data.cards || []);
+      const cardsToCheck = ((player && player.cards && player.cards.length) ? player.cards : (data.cards || [])).slice(0, MAX_CARDS);
       const drawnSet = new Set(drawnNumbers);
 
       let isValid = false;
@@ -830,9 +819,6 @@
       Object.values(connectedPlayers).forEach(p => p.conn.send(payload));
     }
 
-    // ==========================================
-    // MODE JOUEUR (SMARTPHONE)
-    // ==========================================
     function openPlayerScreen() {
       document.getElementById('screen-home').classList.add('hidden');
       document.getElementById('screen-player').classList.remove('hidden');
@@ -840,12 +826,14 @@
     }
 
     function selectCardCount(count) {
-      selectedCardCount = count;
+      selectedCardCount = Math.min(MAX_CARDS, Math.max(1, count));
       document.querySelectorAll('.card-opt').forEach(btn => {
-        btn.className = 'card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer';
+        btn.className = 'card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer';
       });
-      const active = document.getElementById(`card-opt-${count}`);
-      active.className = 'card-opt py-3 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold cursor-pointer';
+      const active = document.getElementById(`card-opt-${selectedCardCount}`);
+      if (active) {
+        active.className = 'card-opt py-2.5 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold text-sm cursor-pointer';
+      }
     }
 
     function connectPlayerToHost() {
@@ -1033,9 +1021,6 @@
       });
     }
 
-    // ==========================================
-    // MODALE DE VICTOIRE & CONFETTIS
-    // ==========================================
     function showWinModal(winTitle, winnerName, nextStageIndex) {
       document.getElementById('win-modal-badge').textContent = winTitle;
       document.getElementById('win-modal-title').textContent = `Bravo ${winnerName} !`;
