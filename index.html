@@ -4,17 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Grand Loto Français Multijoueur</title>
-
-  <!-- Bibliothèques externes chargées via CDN :
-       - Tailwind CSS : mise en forme rapide et responsive
-       - PeerJS : connexion directe en temps réel entre le PC animateur et les téléphones joueurs
-       - QRCode.js : génération du QR code d'invitation vers la salle
-       - canvas-confetti : animation de confettis lors d'un gain validé -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
 
@@ -30,13 +23,11 @@
       font-family: 'Fredoka', sans-serif;
     }
 
-    /* Apparence de boule de loto dorée/ambrée */
     .loto-ball {
       background: radial-gradient(circle at 32% 30%, #ffffff 0%, #fef08a 38%, #f59e0b 85%, #b45309 100%);
       box-shadow: 0 14px 30px -6px rgba(217, 119, 6, 0.45), inset 0 -6px 12px rgba(146, 64, 14, 0.35);
     }
 
-    /* Animation d'apparition lorsqu'un nouveau numéro sort */
     .ball-pop {
       animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     }
@@ -47,7 +38,6 @@
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
-    /* Grille classique d'un carton de loto français : 9 colonnes sur 3 lignes */
     .carton-grid {
       display: grid;
       grid-template-columns: repeat(9, minmax(0, 1fr));
@@ -69,7 +59,6 @@
       transition: transform 0.12s ease, background-color 0.15s ease;
     }
 
-    /* Cases vides hachurées sur le carton */
     .carton-cell.empty {
       background: repeating-linear-gradient(
         -45deg,
@@ -90,13 +79,11 @@
       transform: scale(0.92);
     }
 
-    /* Cases verrouillées si le joueur a déjà gagné la Quine sur cette partie */
     .carton-cell.locked {
       cursor: not-allowed !important;
       opacity: 0.7;
     }
 
-    /* Jeton rouge posé par le joueur sur un numéro */
     .jeton {
       position: absolute;
       width: 78%;
@@ -117,9 +104,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- =====================================================================
-       1. ÉCRAN D'ACCUEIL : choix entre Animateur (PC) et Joueur (Mobile)
-       ===================================================================== -->
+  <!-- ECRAN D'ACCUEIL -->
   <div id="screen-home" class="flex-1 flex items-center justify-center p-4">
     <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl border-2 border-amber-200 p-6 sm:p-10 text-center">
       <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-100 text-red-800 font-bold text-sm mb-4">
@@ -156,12 +141,10 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       2. ÉCRAN ANIMATEUR : bandeau palier, QR code, boulier et grille 1..90
-       ===================================================================== -->
+  <!-- ECRAN ANIMATEUR (PC / PROJECTEUR) -->
   <div id="screen-host" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
 
-    <!-- Bandeau indiquant quel palier est actuellement joué -->
+    <!-- BANDEAU OBJECTIF EN COURS -->
     <div id="host-stage-banner" class="rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white">
       <div class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-200 mb-1">Objectif en cours</div>
       <div id="host-stage-text" class="text-2xl sm:text-4xl font-display font-bold tracking-wide drop-shadow">
@@ -170,7 +153,7 @@
       <div id="host-winners-bar" class="mt-2 flex flex-wrap justify-center gap-2 text-xs sm:text-sm"></div>
     </div>
 
-    <!-- QR code d'invitation + liste des joueurs connectés -->
+    <!-- EN-TETE QR CODE + JOUEURS CONNECTES -->
     <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-5">
       <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
         <div id="qrcode" class="p-2.5 bg-white border-2 border-red-700 rounded-2xl shadow-sm shrink-0"></div>
@@ -204,10 +187,10 @@
       </div>
     </div>
 
-    <!-- Zone principale : Boulier à gauche, tableau 1 à 90 à droite -->
+    <!-- ZONE PRINCIPALE : BOULIER + GRILLE 1 A 90 -->
     <div class="grid lg:grid-cols-12 gap-5">
 
-      <!-- Boulier -->
+      <!-- BOULIER -->
       <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-6 flex flex-col items-center justify-between">
         <div class="w-full flex items-center justify-between">
           <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider">Boulier officiel</span>
@@ -235,35 +218,18 @@
             🎱 Tirer un numéro
           </button>
 
-          <!-- Choix du temps entre deux tirages automatiques (préréglages + secondes personnalisées) -->
-          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
-            <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
-              <span>⏱️ Intervalle tirage auto :</span>
-              <div class="flex items-center gap-1.5">
-                <select id="auto-interval-preset" onchange="syncCustomIntervalFromPreset()" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold cursor-pointer">
-                  <option value="3">3s</option>
-                  <option value="5" selected>5s</option>
-                  <option value="8">8s</option>
-                  <option value="10">10s</option>
-                  <option value="15">15s</option>
-                </select>
-                <input id="auto-interval-seconds" type="number" min="1" max="60" value="5" onchange="onIntervalSecondsChange()" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold text-center" />
-                <span class="text-slate-500">sec</span>
-              </div>
-            </div>
-
-            <button id="btn-auto" onclick="toggleAutoDraw()" class="w-full py-2.5 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition cursor-pointer">
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-auto" onclick="toggleAutoDraw()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
               ⏱️ Auto (5s) : OFF
             </button>
+            <button onclick="resetGame()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+              🔄 Nouvelle partie
+            </button>
           </div>
-
-          <button onclick="resetGame()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
-            🔄 Nouvelle partie
-          </button>
         </div>
       </div>
 
-      <!-- Tableau récapitulatif de 1 à 90 -->
+      <!-- TABLEAU DE CONTROLE 1 A 90 -->
       <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
@@ -282,12 +248,10 @@
     </div>
   </div>
 
-  <!-- =====================================================================
-       3. ÉCRAN JOUEUR : inscription puis cartons interactifs sur mobile
-       ===================================================================== -->
+  <!-- ECRAN JOUEUR (SMARTPHONE) -->
   <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
 
-    <!-- Étape 1 : prénom + choix du nombre de cartons -->
+    <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS -->
     <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
       <div class="text-center mb-5">
         <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold uppercase">
@@ -320,10 +284,10 @@
       </div>
     </div>
 
-    <!-- Étape 2 : plateau de jeu en direct -->
+    <!-- ETAPE 2 : PLATEAU DE JEU MOBILE -->
     <div id="player-game" class="hidden space-y-3 pb-6">
 
-      <!-- Bandeau du palier en cours -->
+      <!-- BANDEAU PALIER EN COURS SUR MOBILE -->
       <div id="player-stage-banner" class="rounded-2xl p-3 text-center shadow-md bg-gradient-to-r from-red-700 to-amber-600 text-white border border-amber-300">
         <div class="text-[11px] uppercase tracking-wider font-bold text-amber-200">Palier actuel</div>
         <div id="player-stage-text" class="text-lg sm:text-xl font-display font-bold">
@@ -332,13 +296,13 @@
         <div id="player-winners-bar" class="mt-1 flex flex-wrap justify-center gap-1.5 text-[11px]"></div>
       </div>
 
-      <!-- Message affiché uniquement si ce joueur a déjà gagné la Quine sur la partie en cours -->
+      <!-- BANDEAU JOUEUR ELIMINE APRES QUINE -->
       <div id="player-eliminated-banner" class="hidden rounded-2xl p-3 text-center bg-slate-800 text-amber-200 border-2 border-amber-400 shadow-md">
         <div class="font-display font-bold text-base">🏅 Vous avez déjà remporté la Quine !</div>
         <div class="text-xs text-slate-300 mt-0.5">Vous ne pouvez plus jouer sur cette partie. Attendez la prochaine partie pour rejouer.</div>
       </div>
 
-      <!-- Rappel du dernier numéro tiré -->
+      <!-- Barre supérieure : Dernier numéro tiré -->
       <div class="bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="w-14 h-14 rounded-full loto-ball flex items-center justify-center border-2 border-amber-300 shrink-0">
@@ -355,7 +319,7 @@
         </span>
       </div>
 
-      <!-- Bouton pour annoncer le palier actif -->
+      <!-- Bouton dynamique pour crier le palier en cours -->
       <div class="bg-white rounded-2xl border border-amber-200 p-2.5 shadow-sm">
         <button id="btn-claim-stage" onclick="claimCurrentStage()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-600 hover:to-red-700 text-white font-display text-lg font-bold shadow active:scale-[0.98] transition cursor-pointer">
           📣 CRIER QUINE !
@@ -363,14 +327,12 @@
         <p id="player-claim-feedback" class="text-center text-xs font-bold mt-1.5 min-h-[16px] text-slate-600"></p>
       </div>
 
-      <!-- Cartons du joueur -->
+      <!-- Liste des cartons du joueur -->
       <div id="player-cards-container" class="space-y-4"></div>
     </div>
   </div>
 
-  <!-- =====================================================================
-       4. MODALE DE VICTOIRE : affichée à tous quand un palier est validé
-       ===================================================================== -->
+  <!-- MODALE D'ANNONCE DE VICTOIRE -->
   <div id="win-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center shadow-2xl ball-pop">
       <div class="text-5xl mb-2">🏆</div>
@@ -387,9 +349,6 @@
   </div>
 
   <script>
-    // =======================================================================
-    // ORDRE OFFICIEL DES PALIERS DU JEU
-    // =======================================================================
     const STAGES = [
       {
         id: 'quine',
@@ -431,7 +390,7 @@
     let roomCode = '';
     let isHost = false;
 
-    // État géré par l'animateur
+    // Etat Animateur
     let drawnNumbers = [];
     let currentStageIndex = 0;
     let stageWinners = {
@@ -439,10 +398,10 @@
       double_quine: null,
       carton_plein: null
     };
-    let connectedPlayers = {};
+    let connectedPlayers = {}; // peerId -> { conn, name, cards, eliminatedAfterQuine }
     let autoDrawTimer = null;
 
-    // État côté joueur
+    // Etat Joueur
     let hostConnection = null;
     let selectedCardCount = 1;
     let myCards = [];
@@ -475,9 +434,6 @@
       openPlayerScreen();
     }
 
-    // =======================================================================
-    // GÉNÉRATION D'UN CARTON FRANÇAIS (3x9, 5 NUMÉROS PAR LIGNE)
-    // =======================================================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
@@ -527,9 +483,9 @@
       }
     }
 
-    // =======================================================================
-    // LOGIQUE ANIMATEUR
-    // =======================================================================
+    // ==========================================
+    // MODE ANIMATEUR
+    // ==========================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -547,7 +503,6 @@
 
       buildHostBoard();
       updateHostStageUI();
-      updateAutoButtonLabel();
 
       const baseUrl = window.location.href.split('?')[0];
       const inviteUrl = `${baseUrl}?room=${roomCode}`;
@@ -633,86 +588,36 @@
       broadcastState();
     }
 
-    // =======================================================================
-    // GESTION DU TEMPS DE TIRAGE AUTOMATIQUE (CHOIX EN SECONDES)
-    // =======================================================================
-    function getAutoIntervalSeconds() {
-      const input = document.getElementById('auto-interval-seconds');
-      let sec = parseInt(input.value, 10);
-      if (isNaN(sec) || sec < 1) sec = 1;
-      if (sec > 60) sec = 60;
-      input.value = sec;
-      return sec;
-    }
-
-    function syncCustomIntervalFromPreset() {
-      const preset = document.getElementById('auto-interval-preset').value;
-      document.getElementById('auto-interval-seconds').value = preset;
-      onIntervalSecondsChange();
-    }
-
-    function onIntervalSecondsChange() {
-      getAutoIntervalSeconds();
-      updateAutoButtonLabel();
-
-      // Si le tirage automatique est déjà actif, redémarre le minuteur avec le nouveau délai
-      if (autoDrawTimer) {
-        clearInterval(autoDrawTimer);
-        startAutoTimerLoop();
-      }
-    }
-
-    function startAutoTimerLoop() {
-      const delayMs = getAutoIntervalSeconds() * 1000;
-      autoDrawTimer = setInterval(() => {
-        if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
-          stopAutoDraw();
-        } else {
-          drawNextNumber();
-        }
-      }, delayMs);
-    }
-
-    function stopAutoDraw() {
+    function toggleAutoDraw() {
+      const btn = document.getElementById('btn-auto');
       if (autoDrawTimer) {
         clearInterval(autoDrawTimer);
         autoDrawTimer = null;
-      }
-      updateAutoButtonLabel();
-    }
-
-    function updateAutoButtonLabel() {
-      const sec = getAutoIntervalSeconds();
-      const btn = document.getElementById('btn-auto');
-      if (!btn) return;
-
-      if (autoDrawTimer) {
-        btn.textContent = `⏱️ Auto (${sec}s) : ON`;
-        btn.className = 'w-full py-2.5 px-3 rounded-xl bg-emerald-200 hover:bg-emerald-300 text-emerald-950 font-bold text-sm transition cursor-pointer';
-      } else {
-        btn.textContent = `⏱️ Auto (${sec}s) : OFF`;
-        btn.className = 'w-full py-2.5 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition cursor-pointer';
-      }
-    }
-
-    function toggleAutoDraw() {
-      if (autoDrawTimer) {
-        stopAutoDraw();
+        btn.textContent = '⏱️ Auto (5s) : OFF';
+        btn.classList.remove('bg-emerald-200', 'text-emerald-950');
+        btn.classList.add('bg-amber-100', 'text-amber-950');
       } else {
         drawNextNumber();
-        if (drawnNumbers.length < 90 && currentStageIndex < STAGES.length) {
-          startAutoTimerLoop();
-          updateAutoButtonLabel();
-        }
+        autoDrawTimer = setInterval(() => {
+          if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
+            toggleAutoDraw();
+          } else {
+            drawNextNumber();
+          }
+        }, 5000);
+        btn.textContent = '⏱️ Auto (5s) : ON';
+        btn.classList.remove('bg-amber-100');
+        btn.classList.add('bg-emerald-200', 'text-emerald-950');
       }
     }
 
     function resetGame() {
-      stopAutoDraw();
+      if (autoDrawTimer) toggleAutoDraw();
       drawnNumbers = [];
       currentStageIndex = 0;
       stageWinners = { quine: null, double_quine: null, carton_plein: null };
 
+      // Réactiver tous les joueurs connectés pour la nouvelle partie
       Object.values(connectedPlayers).forEach(player => {
         player.eliminatedAfterQuine = false;
         player.conn.send({
@@ -758,6 +663,7 @@
     function validatePlayerClaim(conn, data) {
       const player = connectedPlayers[conn.peer];
 
+      // Joueur déjà éliminé après une Quine sur cette partie
       if (player && player.eliminatedAfterQuine) {
         conn.send({
           type: 'CLAIM_RESULT',
@@ -810,11 +716,12 @@
         return;
       }
 
-      stopAutoDraw();
+      if (autoDrawTimer) toggleAutoDraw();
 
       const winnerName = (player && player.name) || data.playerName || 'Un joueur';
       stageWinners[activeStage.id] = winnerName;
 
+      // Si le palier remporté est la QUINE, ce joueur ne peut plus jouer pour la suite de la partie
       const eliminatedThisPlayer = (activeStage.id === 'quine');
       if (eliminatedThisPlayer && player) {
         player.eliminatedAfterQuine = true;
@@ -825,6 +732,7 @@
       renderHostPlayers();
       broadcastState();
 
+      // Prévenir le gagnant s'il est désormais hors jeu pour la suite de cette partie
       if (eliminatedThisPlayer) {
         conn.send({ type: 'ELIMINATED_AFTER_QUINE' });
       }
@@ -910,9 +818,9 @@
       Object.values(connectedPlayers).forEach(p => p.conn.send(payload));
     }
 
-    // =======================================================================
-    // LOGIQUE JOUEUR
-    // =======================================================================
+    // ==========================================
+    // MODE JOUEUR (SMARTPHONE)
+    // ==========================================
     function openPlayerScreen() {
       document.getElementById('screen-home').classList.add('hidden');
       document.getElementById('screen-player').classList.remove('hidden');
@@ -1023,6 +931,7 @@
         playerStageIndex = 0;
         playerWinners = { quine: null, double_quine: null, carton_plein: null };
 
+        // Générer de nouveaux cartons pour la nouvelle partie
         myCards = [];
         for (let i = 0; i < selectedCardCount; i++) {
           myCards.push(generateFrenchCarton(i));
