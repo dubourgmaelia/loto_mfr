@@ -144,7 +144,6 @@
         </button>
       </div>
 
-      <!-- Saisie manuelle du code de salle si l'utilisateur n'a pas ouvert le lien via le QR code -->
       <div id="manual-join-box" class="hidden mt-6 pt-6 border-t border-slate-200 text-left">
         <label class="block text-sm font-bold text-slate-700 mb-1">Code de salle (4 lettres)</label>
         <div class="flex gap-2">
@@ -236,14 +235,31 @@
             🎱 Tirer un numéro
           </button>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-auto" onclick="toggleAutoDraw()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
+          <!-- Choix du temps entre deux tirages automatiques (préréglages + secondes personnalisées) -->
+          <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs font-bold text-slate-700">
+              <span>⏱️ Intervalle tirage auto :</span>
+              <div class="flex items-center gap-1.5">
+                <select id="auto-interval-preset" onchange="syncCustomIntervalFromPreset()" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold cursor-pointer">
+                  <option value="3">3s</option>
+                  <option value="5" selected>5s</option>
+                  <option value="8">8s</option>
+                  <option value="10">10s</option>
+                  <option value="15">15s</option>
+                </select>
+                <input id="auto-interval-seconds" type="number" min="1" max="60" value="5" onchange="onIntervalSecondsChange()" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold text-center" />
+                <span class="text-slate-500">sec</span>
+              </div>
+            </div>
+
+            <button id="btn-auto" onclick="toggleAutoDraw()" class="w-full py-2.5 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition cursor-pointer">
               ⏱️ Auto (5s) : OFF
             </button>
-            <button onclick="resetGame()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
-              🔄 Nouvelle partie
-            </button>
           </div>
+
+          <button onclick="resetGame()" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+            🔄 Nouvelle partie
+          </button>
         </div>
       </div>
 
@@ -373,7 +389,6 @@
   <script>
     // =======================================================================
     // ORDRE OFFICIEL DES PALIERS DU JEU
-    // linesRequired : nombre de lignes complètes (5 numéros) sur un même carton
     // =======================================================================
     const STAGES = [
       {
@@ -399,7 +414,6 @@
       }
     ];
 
-    // Surnoms traditionnels de certaines boules au loto
     const BALL_NICKNAMES = {
       1: "Le petit tout seul",
       11: "Les deux jambes",
@@ -413,23 +427,22 @@
       90: "Le grand-père !"
     };
 
-    // Variables de connexion réseau (PeerJS)
     let peer = null;
     let roomCode = '';
     let isHost = false;
 
-    // État géré par l'animateur (source de vérité de la partie)
+    // État géré par l'animateur
     let drawnNumbers = [];
-    let currentStageIndex = 0; // 0: Quine, 1: Double Quine, 2: Carton Plein, 3: Terminé
+    let currentStageIndex = 0;
     let stageWinners = {
       quine: null,
       double_quine: null,
       carton_plein: null
     };
-    let connectedPlayers = {}; // peerId -> { conn, name, cards, eliminatedAfterQuine }
+    let connectedPlayers = {};
     let autoDrawTimer = null;
 
-    // État côté joueur (synchronisé avec l'animateur)
+    // État côté joueur
     let hostConnection = null;
     let selectedCardCount = 1;
     let myCards = [];
@@ -438,7 +451,6 @@
     let playerWinners = { quine: null, double_quine: null, carton_plein: null };
     let isEliminatedAfterQuine = false;
 
-    // Si l'URL contient ?room=XXXX (ex: après scan du QR code), on ouvre directement l'écran joueur
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const joinCode = params.get('room');
@@ -464,7 +476,7 @@
     }
 
     // =======================================================================
-    // GÉNÉRATION D'UN CARTON FRANÇAIS (3 lignes x 9 colonnes, 5 chiffres/ligne)
+    // GÉNÉRATION D'UN CARTON FRANÇAIS (3x9, 5 NUMÉROS PAR LIGNE)
     // =======================================================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
@@ -487,10 +499,8 @@
           }
         }
 
-        // Vérifie que chaque colonne contient au moins 1 numéro
         if (!valid || colCounts.some(count => count === 0)) continue;
 
-        // Remplit chaque colonne avec sa dizaine (1..9, 10..19, ..., 80..90) triée par ordre croissant
         const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
         for (let c = 0; c < 9; c++) {
           const min = c === 0 ? 1 : c * 10;
@@ -537,8 +547,8 @@
 
       buildHostBoard();
       updateHostStageUI();
+      updateAutoButtonLabel();
 
-      // Génère le QR code pointant vers l'URL courante + ?room=CODE
       const baseUrl = window.location.href.split('?')[0];
       const inviteUrl = `${baseUrl}?room=${roomCode}`;
       new QRCode(document.getElementById('qrcode'), {
@@ -550,7 +560,6 @@
         correctLevel: QRCode.CorrectLevel.M
       });
 
-      // Démarre l'hôte PeerJS avec un identifiant unique basé sur le code de salle
       peer = new Peer(`loto-mfr-${roomCode}`);
       peer.on('connection', (conn) => {
         conn.on('data', (data) => handleHostMessage(conn, data));
@@ -582,7 +591,6 @@
       }
     }
 
-    // Tire aléatoirement un numéro non encore sorti parmi 1..90
     function drawNextNumber() {
       if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) return;
 
@@ -625,32 +633,82 @@
       broadcastState();
     }
 
-    function toggleAutoDraw() {
-      const btn = document.getElementById('btn-auto');
+    // =======================================================================
+    // GESTION DU TEMPS DE TIRAGE AUTOMATIQUE (CHOIX EN SECONDES)
+    // =======================================================================
+    function getAutoIntervalSeconds() {
+      const input = document.getElementById('auto-interval-seconds');
+      let sec = parseInt(input.value, 10);
+      if (isNaN(sec) || sec < 1) sec = 1;
+      if (sec > 60) sec = 60;
+      input.value = sec;
+      return sec;
+    }
+
+    function syncCustomIntervalFromPreset() {
+      const preset = document.getElementById('auto-interval-preset').value;
+      document.getElementById('auto-interval-seconds').value = preset;
+      onIntervalSecondsChange();
+    }
+
+    function onIntervalSecondsChange() {
+      getAutoIntervalSeconds();
+      updateAutoButtonLabel();
+
+      // Si le tirage automatique est déjà actif, redémarre le minuteur avec le nouveau délai
       if (autoDrawTimer) {
         clearInterval(autoDrawTimer);
-        autoDrawTimer = null;
-        btn.textContent = '⏱️ Auto (5s) : OFF';
-        btn.classList.remove('bg-emerald-200', 'text-emerald-950');
-        btn.classList.add('bg-amber-100', 'text-amber-950');
-      } else {
-        drawNextNumber();
-        autoDrawTimer = setInterval(() => {
-          if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
-            toggleAutoDraw();
-          } else {
-            drawNextNumber();
-          }
-        }, 5000);
-        btn.textContent = '⏱️ Auto (5s) : ON';
-        btn.classList.remove('bg-amber-100');
-        btn.classList.add('bg-emerald-200', 'text-emerald-950');
+        startAutoTimerLoop();
       }
     }
 
-    // Réinitialise la partie et réactive tous les joueurs (y compris ceux éliminés après une Quine)
+    function startAutoTimerLoop() {
+      const delayMs = getAutoIntervalSeconds() * 1000;
+      autoDrawTimer = setInterval(() => {
+        if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
+          stopAutoDraw();
+        } else {
+          drawNextNumber();
+        }
+      }, delayMs);
+    }
+
+    function stopAutoDraw() {
+      if (autoDrawTimer) {
+        clearInterval(autoDrawTimer);
+        autoDrawTimer = null;
+      }
+      updateAutoButtonLabel();
+    }
+
+    function updateAutoButtonLabel() {
+      const sec = getAutoIntervalSeconds();
+      const btn = document.getElementById('btn-auto');
+      if (!btn) return;
+
+      if (autoDrawTimer) {
+        btn.textContent = `⏱️ Auto (${sec}s) : ON`;
+        btn.className = 'w-full py-2.5 px-3 rounded-xl bg-emerald-200 hover:bg-emerald-300 text-emerald-950 font-bold text-sm transition cursor-pointer';
+      } else {
+        btn.textContent = `⏱️ Auto (${sec}s) : OFF`;
+        btn.className = 'w-full py-2.5 px-3 rounded-xl bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold text-sm transition cursor-pointer';
+      }
+    }
+
+    function toggleAutoDraw() {
+      if (autoDrawTimer) {
+        stopAutoDraw();
+      } else {
+        drawNextNumber();
+        if (drawnNumbers.length < 90 && currentStageIndex < STAGES.length) {
+          startAutoTimerLoop();
+          updateAutoButtonLabel();
+        }
+      }
+    }
+
     function resetGame() {
-      if (autoDrawTimer) toggleAutoDraw();
+      stopAutoDraw();
       drawnNumbers = [];
       currentStageIndex = 0;
       stageWinners = { quine: null, double_quine: null, carton_plein: null };
@@ -697,13 +755,6 @@
       }
     }
 
-    // =======================================================================
-    // VALIDATION D'UN GAIN :
-    // 1. Refuse si le joueur est déjà éliminé après Quine sur cette partie
-    // 2. Refuse si le palier demandé n'est plus actif (déjà remporté)
-    // 3. Vérifie les lignes complètes par rapport aux numéros réellement tirés
-    // 4. Verrouille le palier, passe au suivant et élimine le gagnant si Quine
-    // =======================================================================
     function validatePlayerClaim(conn, data) {
       const player = connectedPlayers[conn.peer];
 
@@ -759,18 +810,16 @@
         return;
       }
 
-      if (autoDrawTimer) toggleAutoDraw();
+      stopAutoDraw();
 
       const winnerName = (player && player.name) || data.playerName || 'Un joueur';
       stageWinners[activeStage.id] = winnerName;
 
-      // Élimination du gagnant de la Quine pour le reste de cette partie
       const eliminatedThisPlayer = (activeStage.id === 'quine');
       if (eliminatedThisPlayer && player) {
         player.eliminatedAfterQuine = true;
       }
 
-      // Passage au palier suivant : personne d'autre ne peut plus revendiquer ce palier
       currentStageIndex++;
       updateHostStageUI();
       renderHostPlayers();
