@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" /> 
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Grand Loto Français Multijoueur</title>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -139,7 +139,7 @@
 
   <!-- ECRAN ANIMATEUR (PC / PROJECTEUR) -->
   <div id="screen-host" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
-    
+
     <!-- BANDEAU OBJECTIF EN COURS (QUINE / DOUBLE QUINE / CARTON PLEIN) -->
     <div id="host-stage-banner" class="rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white">
       <div class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-200 mb-1">Objectif en cours</div>
@@ -185,7 +185,7 @@
 
     <!-- ZONE PRINCIPALE : BOULIER + GRILLE 1 A 90 -->
     <div class="grid lg:grid-cols-12 gap-5">
-      
+
       <!-- BOULIER -->
       <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-6 flex flex-col items-center justify-between">
         <div class="w-full flex items-center justify-between">
@@ -215,6 +215,23 @@
           <button id="btn-draw" onclick="drawNextNumber()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-display text-xl font-bold shadow-lg active:scale-[0.99] transition cursor-pointer">
             🎱 Tirer un numéro
           </button>
+
+          <!-- Choix du temps de tirage automatique (liste rapide + valeur libre en secondes) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-slate-700">
+            <span>Temps entre 2 tirages :</span>
+            <div class="flex items-center gap-1.5">
+              <select id="auto-delay-preset" onchange="onPresetDelayChange()" class="px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold cursor-pointer">
+                <option value="2">2s</option>
+                <option value="3">3s</option>
+                <option value="5" selected>5s</option>
+                <option value="8">8s</option>
+                <option value="10">10s</option>
+                <option value="15">15s</option>
+              </select>
+              <input id="auto-delay-seconds" type="number" min="1" max="120" value="5" onchange="onCustomDelayChange()" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-slate-900 font-bold text-center" />
+              <span>s</span>
+            </div>
+          </div>
 
           <div class="grid grid-cols-2 gap-2">
             <button id="btn-auto" onclick="toggleAutoDraw()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
@@ -248,7 +265,7 @@
 
   <!-- ECRAN JOUEUR (SMARTPHONE) -->
   <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
-    
+
     <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS -->
     <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
       <div class="text-center mb-5">
@@ -284,7 +301,7 @@
 
     <!-- ETAPE 2 : PLATEAU DE JEU MOBILE -->
     <div id="player-game" class="hidden space-y-3 pb-6">
-      
+
       <!-- BANDEAU PALIER EN COURS SUR MOBILE -->
       <div id="player-stage-banner" class="rounded-2xl p-3 text-center shadow-md bg-gradient-to-r from-red-700 to-amber-600 text-white border border-amber-300">
         <div class="text-[11px] uppercase tracking-wider font-bold text-amber-200">Palier actuel</div>
@@ -436,14 +453,12 @@
     // ==========================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
-        // 3 lignes x 9 colonnes, 5 numéros par ligne
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
         const colCounts = Array(9).fill(0);
         let valid = true;
 
         for (let r = 0; r < 3; r++) {
           const cols = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-          // Prioriser les colonnes encore vides sur la dernière ligne
           if (r === 2) {
             const emptyCols = cols.filter(c => colCounts[c] === 0);
             if (emptyCols.length > 5) { valid = false; break; }
@@ -459,7 +474,6 @@
 
         if (!valid || colCounts.some(count => count === 0)) continue;
 
-        // Remplir avec les nombres triés par colonne
         const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
         for (let c = 0; c < 9; c++) {
           const min = c === 0 ? 1 : c * 10;
@@ -506,8 +520,8 @@
 
       buildHostBoard();
       updateHostStageUI();
+      updateAutoButtonText();
 
-      // Générer l'URL d'invitation et le QR code
       const baseUrl = window.location.href.split('?')[0];
       const inviteUrl = `${baseUrl}?room=${roomCode}`;
       new QRCode(document.getElementById('qrcode'), {
@@ -519,7 +533,6 @@
         correctLevel: QRCode.CorrectLevel.M
       });
 
-      // Initialiser PeerJS
       peer = new Peer(`loto-mfr-${roomCode}`);
       peer.on('connection', (conn) => {
         conn.on('data', (data) => handleHostMessage(conn, data));
@@ -562,7 +575,6 @@
       const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
       drawnNumbers.push(nextNum);
 
-      // Mise à jour visuelle du boulier
       const ballEl = document.getElementById('host-current-ball');
       ballEl.classList.remove('ball-pop');
       void ballEl.offsetWidth;
@@ -572,7 +584,6 @@
       document.getElementById('host-drawn-count').textContent = drawnNumbers.length;
       document.getElementById('host-ball-call').textContent = BALL_NICKNAMES[nextNum] || `Le numéro ${nextNum} !`;
 
-      // Mise à jour du tableau 1 à 90
       drawnNumbers.forEach((num, idx) => {
         const cell = document.getElementById(`board-num-${num}`);
         if (idx === drawnNumbers.length - 1) {
@@ -582,7 +593,6 @@
         }
       });
 
-      // Historique des 5 derniers
       const recentBox = document.getElementById('host-recent-balls');
       recentBox.innerHTML = '';
       drawnNumbers.slice(-5).reverse().forEach((num, idx) => {
@@ -597,26 +607,80 @@
       broadcastState();
     }
 
+    // ==========================================
+    // CHOIX DU TEMPS DE TIRAGE AUTOMATIQUE
+    // ==========================================
+    function getSelectedDelaySeconds() {
+      const input = document.getElementById('auto-delay-seconds');
+      let sec = parseInt(input.value, 10);
+      if (isNaN(sec) || sec < 1) sec = 1;
+      if (sec > 120) sec = 120;
+      input.value = sec;
+      return sec;
+    }
+
+    function onPresetDelayChange() {
+      const preset = document.getElementById('auto-delay-preset').value;
+      document.getElementById('auto-delay-seconds').value = preset;
+      restartAutoIntervalIfRunning();
+      updateAutoButtonText();
+    }
+
+    function onCustomDelayChange() {
+      const sec = getSelectedDelaySeconds();
+      const preset = document.getElementById('auto-delay-preset');
+      const matchingOption = Array.from(preset.options).find(opt => Number(opt.value) === sec);
+      if (matchingOption) {
+        preset.value = String(sec);
+      }
+      restartAutoIntervalIfRunning();
+      updateAutoButtonText();
+    }
+
+    function restartAutoIntervalIfRunning() {
+      if (!autoDrawTimer) return;
+      clearInterval(autoDrawTimer);
+      const ms = getSelectedDelaySeconds() * 1000;
+      autoDrawTimer = setInterval(() => {
+        if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
+          toggleAutoDraw();
+        } else {
+          drawNextNumber();
+        }
+      }, ms);
+    }
+
+    function updateAutoButtonText() {
+      const sec = getSelectedDelaySeconds();
+      const btn = document.getElementById('btn-auto');
+      if (!btn) return;
+      const stateLabel = autoDrawTimer ? 'ON' : 'OFF';
+      btn.textContent = `⏱️ Auto (${sec}s) : ${stateLabel}`;
+    }
+
     function toggleAutoDraw() {
       const btn = document.getElementById('btn-auto');
       if (autoDrawTimer) {
         clearInterval(autoDrawTimer);
         autoDrawTimer = null;
-        btn.textContent = '⏱️ Auto (5s) : OFF';
+        updateAutoButtonText();
         btn.classList.remove('bg-emerald-200', 'text-emerald-950');
         btn.classList.add('bg-amber-100', 'text-amber-950');
       } else {
         drawNextNumber();
-        autoDrawTimer = setInterval(() => {
-          if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
-            toggleAutoDraw();
-          } else {
-            drawNextNumber();
-          }
-        }, 5000);
-        btn.textContent = '⏱️ Auto (5s) : ON';
-        btn.classList.remove('bg-amber-100');
-        btn.classList.add('bg-emerald-200', 'text-emerald-950');
+        if (drawnNumbers.length < 90 && currentStageIndex < STAGES.length) {
+          const ms = getSelectedDelaySeconds() * 1000;
+          autoDrawTimer = setInterval(() => {
+            if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
+              toggleAutoDraw();
+            } else {
+              drawNextNumber();
+            }
+          }, ms);
+          updateAutoButtonText();
+          btn.classList.remove('bg-amber-100');
+          btn.classList.add('bg-emerald-200', 'text-emerald-950');
+        }
       }
     }
 
@@ -634,7 +698,6 @@
       buildHostBoard();
       updateHostStageUI();
 
-      // Envoyer un signal de réinitialisation avec nouveaux cartons aux joueurs
       Object.values(connectedPlayers).forEach(player => {
         player.conn.send({
           type: 'RESET_GAME',
@@ -670,7 +733,6 @@
     // VALIDATION OFFICIELLE DU PALIER (VERROUILLAGE)
     // ==========================================
     function validatePlayerClaim(conn, data) {
-      // Si la partie est déjà terminée
       if (currentStageIndex >= STAGES.length) {
         conn.send({ type: 'CLAIM_RESULT', valid: false, reason: 'La partie est déjà terminée !' });
         return;
@@ -678,7 +740,6 @@
 
       const activeStage = STAGES[currentStageIndex];
 
-      // Vérifier si le joueur réclame bien le palier actuel (sinon déjà remporté par quelqu'un d'autre)
       if (data.stageId !== activeStage.id) {
         conn.send({
           type: 'CLAIM_RESULT',
@@ -688,7 +749,6 @@
         return;
       }
 
-      // Vérifier côté animateur les cartons officiels du joueur par rapport aux numéros réellement tirés
       const player = connectedPlayers[conn.peer];
       const cardsToCheck = (player && player.cards && player.cards.length) ? player.cards : (data.cards || []);
       const drawnSet = new Set(drawnNumbers);
@@ -717,17 +777,15 @@
         return;
       }
 
-      // VICTOIRE VALIDEE : VERROUILLAGE IMMEDIAT ET PASSAGE AU PALIER SUIVANT
-      if (autoDrawTimer) toggleAutoDraw(); // Pause auto pendant l'annonce
+      if (autoDrawTimer) toggleAutoDraw();
 
       const winnerName = (player && player.name) || data.playerName || 'Un joueur';
       stageWinners[activeStage.id] = winnerName;
-      currentStageIndex++; // Passe immédiatement au palier suivant (plus personne ne peut dire Quine !)
+      currentStageIndex++;
 
       updateHostStageUI();
       broadcastState();
 
-      // Annoncer la victoire à tous les appareils
       const announcement = {
         type: 'STAGE_WON',
         stageId: activeStage.id,
@@ -831,7 +889,6 @@
       btn.disabled = true;
       statusEl.textContent = 'Connexion à la salle en cours...';
 
-      // Générer les cartons du joueur
       myCards = [];
       for (let i = 0; i < selectedCardCount; i++) {
         myCards.push(generateFrenchCarton(i));
@@ -942,7 +999,7 @@
       const container = document.getElementById('player-cards-container');
       container.innerHTML = '';
 
-      myCards.forEach((card, cardIdx) => {
+      myCards.forEach((card) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm';
 
