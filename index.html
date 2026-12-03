@@ -1,1039 +1,1489 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Grand Loto Français Multijoueur</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Loto Français Multijoueur — Salle des Fêtes</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Polices Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js pour les effets sonores -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Canvas Confetti pour les célébrations -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- QRCode.js pour générer le QR Code de connexion mobile -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- MQTT.js (WebSocket sécurisé) pour la synchronisation temps réel 4G / Wi-Fi sans clé API -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #fffdf5;
-      background-image: radial-gradient(#fde68a 1.2px, transparent 1.2px);
-      background-size: 22px 22px;
-      color: #1e293b;
-    }
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdf8f3;
+            background-image: radial-gradient(#e5d5c5 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
 
-    h1, h2, .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
 
-    .loto-ball {
-      background: radial-gradient(circle at 32% 30%, #ffffff 0%, #fef08a 38%, #f59e0b 85%, #b45309 100%);
-      box-shadow: 0 14px 30px -6px rgba(217, 119, 6, 0.45), inset 0 -6px 12px rgba(146, 64, 14, 0.35);
-    }
+        /* Animation boule tirée */
+        @keyframes popBall {
+            0% { transform: scale(0.3) rotate(-180deg); opacity: 0; }
+            60% { transform: scale(1.12) rotate(12deg); opacity: 1; }
+            80% { transform: scale(0.95) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        .animate-pop-ball {
+            animation: popBall 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
 
-    .ball-pop {
-      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    }
+        /* Brassage boulier */
+        @keyframes swirl1 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(26px, -30px) rotate(90deg); }
+            50% { transform: translate(-20px, -42px) rotate(180deg); }
+            75% { transform: translate(-28px, 14px) rotate(270deg); }
+        }
+        @keyframes swirl2 {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(-32px, -22px) rotate(-120deg); }
+            66% { transform: translate(24px, -36px) rotate(-240deg); }
+        }
+        @keyframes swirl3 {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(14px, -45px); }
+        }
 
-    @keyframes popIn {
-      0% { transform: scale(0.35) rotate(-18deg); opacity: 0; }
-      70% { transform: scale(1.08) rotate(4deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
+        .boulier-spinning .mini-ball-1 { animation: swirl1 0.45s infinite ease-in-out; }
+        .boulier-spinning .mini-ball-2 { animation: swirl2 0.38s infinite ease-in-out; }
+        .boulier-spinning .mini-ball-3 { animation: swirl3 0.32s infinite ease-in-out; }
+        .boulier-spinning .mini-ball-4 { animation: swirl1 0.41s infinite reverse ease-in-out; }
+        .boulier-spinning .mini-ball-5 { animation: swirl2 0.35s infinite reverse ease-in-out; }
 
-    .carton-grid {
-      display: grid;
-      grid-template-columns: repeat(9, minmax(0, 1fr));
-      border: 3px solid #991b1b;
-      border-radius: 12px;
-      overflow: hidden;
-      background: #fff;
-    }
+        /* Effet 3D boules */
+        .loto-ball-3d {
+            background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fef08a 18%, #f59e0b 65%, #b45309 100%);
+            box-shadow: inset -8px -10px 20px rgba(120, 53, 15, 0.5), inset 6px 6px 15px rgba(255, 255, 255, 0.8), 0 15px 30px -5px rgba(180, 83, 9, 0.4);
+        }
+        .loto-ball-red {
+            background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fecaca 15%, #ef4444 65%, #991b1b 100%);
+            box-shadow: inset -8px -10px 20px rgba(127, 29, 29, 0.55), inset 6px 6px 15px rgba(255, 255, 255, 0.75), 0 15px 30px -5px rgba(185, 28, 28, 0.4);
+        }
 
-    .carton-cell {
-      aspect-ratio: 1 / 1.05;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #fecaca;
-      position: relative;
-      font-weight: 800;
-      user-select: none;
-      transition: transform 0.12s ease, background-color 0.15s ease;
-    }
+        /* Jeton translucide */
+        .jeton-loto {
+            background: radial-gradient(circle at 35% 35%, rgba(220, 38, 38, 0.88), rgba(153, 27, 27, 0.95));
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3), inset 0 2px 3px rgba(255, 255, 255, 0.5);
+            animation: dropJeton 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes dropJeton {
+            0% { transform: scale(1.6); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
 
-    .carton-cell.empty {
-      background: repeating-linear-gradient(
-        -45deg,
-        #fee2e2,
-        #fee2e2 6px,
-        #fecaca 6px,
-        #fecaca 12px
-      );
-    }
+        /* Grille carton 3x9 */
+        .carton-grid {
+            display: grid;
+            grid-template-columns: repeat(9, minmax(0, 1fr));
+            grid-template-rows: repeat(3, minmax(0, 1fr));
+        }
 
-    .carton-cell.number {
-      cursor: pointer;
-      background-color: #ffffff;
-      color: #1e293b;
-    }
-
-    .carton-cell.number:active {
-      transform: scale(0.92);
-    }
-
-    .jeton {
-      position: absolute;
-      width: 78%;
-      height: 78%;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 30% 30%, rgba(248, 113, 113, 0.9), rgba(185, 28, 28, 0.94));
-      border: 2px solid #7f1d1d;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
-      pointer-events: none;
-      animation: jetonDrop 0.18s ease-out;
-    }
-
-    @keyframes jetonDrop {
-      0% { transform: scale(1.4); opacity: 0.4; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-  </style>
+        .case-vide {
+            background-color: #f1f5f9;
+            background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(148, 163, 184, 0.16) 4px, rgba(148, 163, 184, 0.16) 8px);
+        }
+    </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-amber-200 selection:text-amber-900">
 
-  <!-- ECRAN D'ACCUEIL -->
-  <div id="screen-home" class="flex-1 flex items-center justify-center p-4">
-    <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl border-2 border-amber-200 p-6 sm:p-10 text-center">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-100 text-red-800 font-bold text-sm mb-4">
-        <span>🎱</span> LOTO TRADITIONNEL EN DIRECT
-      </div>
-      <h1 class="text-4xl sm:text-5xl font-bold text-slate-900 mb-3">Grand Loto</h1>
-      <p class="text-slate-600 mb-8 text-base sm:text-lg">
-        Affichez le boulier sur l'écran principal et laissez les joueurs scanner le QR code avec leur téléphone pour recevoir leurs cartons.
-      </p>
+    <!-- EN-TÊTE -->
+    <header class="bg-gradient-to-r from-red-900 via-red-700 to-amber-600 text-white shadow-lg sticky top-0 z-40 border-b-4 border-amber-300">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-amber-300 text-red-900 flex items-center justify-center font-festive font-bold text-xl sm:text-2xl shadow-md border-2 border-white transform -rotate-6">
+                    90
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-2xl font-bold tracking-wide drop-shadow-sm flex items-center gap-2">
+                        Grand Loto Français
+                        <span class="hidden md:inline-block text-[11px] bg-amber-300 text-red-950 px-2 py-0.5 rounded-full font-sans font-bold uppercase">Multijoueur</span>
+                    </h1>
+                    <div class="flex items-center gap-2 text-[11px] sm:text-xs text-amber-100">
+                        <span id="conn-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+                        <span id="conn-status">Connexion au serveur de salle...</span>
+                    </div>
+                </div>
+            </div>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <button onclick="startHost()" class="group flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-br from-red-600 to-red-700 text-white font-bold shadow-lg hover:from-red-700 hover:to-red-800 transition cursor-pointer">
-          <span class="text-4xl mb-2 group-hover:scale-110 transition">🎙️</span>
-          <span class="text-xl font-display">Mode Animateur</span>
-          <span class="text-xs text-red-100 font-normal mt-1">Écran principal + Boulier + QR Code</span>
-        </button>
+            <!-- Navigation Onglets + Audio -->
+            <div class="flex items-center gap-2">
+                <nav class="bg-red-950/50 p-1 rounded-2xl flex items-center border border-red-400/30 shadow-inner">
+                    <button id="tab-animateur" onclick="switchMode('animateur')"
+                        class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 bg-white text-red-800 shadow-md">
+                        <span>🎙️</span> Animateur
+                    </button>
+                    <button id="tab-joueur" onclick="switchMode('joueur')"
+                        class="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 text-amber-100 hover:text-white">
+                        <span>🎟️</span> Joueur
+                    </button>
+                </nav>
 
-        <button onclick="showJoinForm()" class="group flex flex-col items-center justify-center p-6 rounded-2xl bg-amber-50 border-2 border-amber-300 text-slate-900 font-bold hover:bg-amber-100 transition cursor-pointer">
-          <span class="text-4xl mb-2 group-hover:scale-110 transition">📱</span>
-          <span class="text-xl font-display">Mode Joueur</span>
-          <span class="text-xs text-slate-600 font-normal mt-1">Rejoindre avec un code de salle</span>
-        </button>
-      </div>
-
-      <!-- Formulaire manuel si on n'a pas scanné le QR code -->
-      <div id="manual-join-box" class="hidden mt-6 pt-6 border-t border-slate-200 text-left">
-        <label class="block text-sm font-bold text-slate-700 mb-1">Code de salle (4 lettres)</label>
-        <div class="flex gap-2">
-          <input id="manual-room-code" type="text" maxlength="4" placeholder="Ex: R4TJ" class="flex-1 uppercase tracking-widest font-display text-xl px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-red-600 focus:outline-none" />
-          <button onclick="goToJoinWithCode()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 cursor-pointer">
-            Continuer
-          </button>
+                <button id="btn-sound" onclick="toggleSound()" title="Activer/Couper les sons"
+                    class="p-2 rounded-xl bg-red-950/60 hover:bg-red-950 text-amber-200 hover:text-white border border-red-400/30 transition">
+                    <span id="sound-icon" class="text-base sm:text-lg">🔊</span>
+                </button>
+            </div>
         </div>
-      </div>
-    </div>
-  </div>
+    </header>
 
-  <!-- ECRAN ANIMATEUR (PC / PROJECTEUR) -->
-  <div id="screen-host" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
-    
-    <!-- BANDEAU OBJECTIF EN COURS (QUINE / DOUBLE QUINE / CARTON PLEIN) -->
-    <div id="host-stage-banner" class="rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white">
-      <div class="text-xs sm:text-sm uppercase tracking-widest font-bold text-amber-200 mb-1">Objectif en cours</div>
-      <div id="host-stage-text" class="text-2xl sm:text-4xl font-display font-bold tracking-wide drop-shadow">
-        🎯 NOUS JOUONS LA QUINE
-      </div>
-      <div id="host-winners-bar" class="mt-2 flex flex-wrap justify-center gap-2 text-xs sm:text-sm"></div>
+    <!-- BANDEAU D'ALERTE QUINE / CARTON PLEIN REÇU CHEZ L'ANIMATEUR -->
+    <div id="animator-claim-banner" class="hidden bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 border-b-4 border-red-700 text-red-950 px-4 py-3 shadow-xl sticky top-[62px] sm:top-[68px] z-30">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3 text-center sm:text-left">
+                <span class="text-3xl sm:text-4xl animate-bounce">📣</span>
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-widest text-red-800">Annonce d'un joueur en direct !</div>
+                    <div id="animator-claim-text" class="font-festive text-lg sm:text-2xl font-bold text-red-950">
+                        Marie annonce QUINE !
+                    </div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="validateClaimByAnimator()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm shadow transition">
+                    ✅ Valider &amp; Célébrer
+                </button>
+                <button onclick="dismissClaimBanner()" class="px-3 py-2 rounded-xl bg-red-800/20 hover:bg-red-800/30 text-red-950 font-semibold text-sm transition">
+                    Fermer
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- EN-TETE QR CODE + JOUEURS CONNECTES -->
-    <div class="bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-5">
-      <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-        <div id="qrcode" class="p-2.5 bg-white border-2 border-red-700 rounded-2xl shadow-sm shrink-0"></div>
-        <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider mb-1">
-            Rejoindre la partie
-          </span>
-          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Scannez le QR code avec votre appareil photo</h2>
-          <p class="text-sm text-slate-600 mt-0.5">Les joueurs reçoivent leurs cartons sur smartphone et suivent le tirage en direct.</p>
-          <div class="mt-2.5 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-            <span class="text-sm font-semibold text-slate-600">Code de salle :</span>
-            <span id="host-room-code" class="px-3 py-1 rounded-lg bg-amber-300 text-slate-950 font-display font-bold text-lg tracking-widest">----</span>
-            <button onclick="copyInviteLink()" id="btn-copy-link" class="px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200 text-sm font-bold cursor-pointer">
-              📋 Copier le lien
+    <!-- CONTENEUR NOTIFICATIONS TOAST -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- MODALE PRÉNOM JOUEUR (S'affiche automatiquement quand on scanne le QR code sur téléphone) -->
+    <div id="player-name-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border-4 border-amber-400 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-700 flex items-center justify-center text-3xl mx-auto mb-3 shadow-inner">🎟️</div>
+            <span id="modal-room-badge" class="inline-block bg-amber-100 text-amber-900 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-2">
+                Salle #----
+            </span>
+            <h2 class="text-2xl font-bold text-slate-800 mb-1">Bienvenue au Loto !</h2>
+            <p class="text-sm text-slate-600 mb-5">Entrez votre prénom pour rejoindre la partie sur l'écran principal et recevoir vos cartons.</p>
+            <form onsubmit="submitPlayerName(event)" class="space-y-4">
+                <input type="text" id="input-player-name" maxlength="20" required placeholder="Votre prénom (ex: Sophie, Lucas...)"
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-amber-300 focus:border-red-600 focus:outline-none text-center font-festive text-lg text-slate-800 bg-amber-50/50">
+                <button type="submit" class="w-full py-3.5 px-6 rounded-2xl font-festive font-bold text-lg text-white bg-gradient-to-r from-red-700 to-amber-600 hover:from-red-800 hover:to-amber-700 shadow-lg transition transform active:scale-95">
+                    Rejoindre la partie 🎉
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE DE CONFIRMATION -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-200">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl">⚠️</div>
+                <h3 id="confirm-title" class="text-xl font-bold text-slate-800">Confirmation</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 mb-6 text-sm leading-relaxed">Êtes-vous sûr ?</p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Annuler</button>
+                <button onclick="closeConfirmModal(true)" class="px-5 py-2 rounded-xl font-semibold text-white bg-red-600 hover:bg-red-700 shadow transition">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE DE CÉLÉBRATION -->
+    <div id="win-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-amber-50 to-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 text-center">
+            <div class="text-6xl mb-3 animate-bounce" id="win-emoji">🏆</div>
+            <span class="inline-block bg-red-600 text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">Félicitations !</span>
+            <h2 id="win-title" class="text-3xl sm:text-4xl font-bold text-red-700 mb-2">QUINE !</h2>
+            <p id="win-subtitle" class="text-slate-700 font-medium text-base sm:text-lg mb-6">Votre annonce a été envoyée à l'animateur !</p>
+            <button onclick="closeWinModal()" class="w-full py-3.5 px-6 rounded-2xl font-festive font-bold text-lg text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg transition">
+                Continuer la partie 🎉
             </button>
-          </div>
         </div>
-      </div>
-
-      <div class="w-full lg:w-80 bg-amber-50/70 rounded-2xl border border-amber-200 p-3.5">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            Joueurs connectés
-          </span>
-          <span id="host-player-count" class="px-2.5 py-0.5 rounded-full bg-red-700 text-white text-xs font-bold">0</span>
-        </div>
-        <div id="host-players-list" class="text-xs text-slate-500 italic max-h-20 overflow-y-auto flex flex-wrap gap-1.5">
-          En attente de joueurs sur mobile...
-        </div>
-      </div>
     </div>
 
-    <!-- ZONE PRINCIPALE : BOULIER + GRILLE 1 A 90 -->
-    <div class="grid lg:grid-cols-12 gap-5">
-      
-      <!-- BOULIER -->
-      <div class="lg:col-span-5 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-6 flex flex-col items-center justify-between">
-        <div class="w-full flex items-center justify-between">
-          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider">Boulier officiel</span>
-          <span class="text-sm font-bold text-slate-600">Tirés : <span id="host-drawn-count" class="text-red-700 font-extrabold">0</span> / 90</span>
-        </div>
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-5">
 
-        <div class="my-6 flex flex-col items-center">
-          <div id="host-current-ball" class="w-40 h-40 sm:w-48 sm:h-48 rounded-full loto-ball flex items-center justify-center border-4 border-amber-300">
-            <span id="host-ball-number" class="font-display text-6xl sm:text-7xl font-bold text-slate-900">--</span>
-          </div>
-          <p id="host-ball-call" class="mt-4 text-center font-display text-xl text-red-800 font-semibold min-h-[28px]">
-            Prêt pour le premier tirage !
-          </p>
-        </div>
+        <!-- ===================================================================== -->
+        <!-- VUE 1 : MODE ANIMATEUR (ÉCRAN PRINCIPAL / VIDÉOPROJECTEUR)            -->
+        <!-- ===================================================================== -->
+        <section id="view-animateur" class="space-y-6">
 
-        <!-- Historique des 5 derniers -->
-        <div class="w-full mb-5">
-          <div class="text-xs font-bold uppercase text-slate-400 text-center mb-2">Derniers numéros sortis</div>
-          <div id="host-recent-balls" class="flex items-center justify-center gap-2 min-h-[40px]">
-            <span class="text-xs text-slate-400">Aucun tirage pour le moment</span>
-          </div>
-        </div>
+            <!-- ENCART MULTIJOUEUR & QR CODE POUR LES TÉLÉPHONES -->
+            <div class="bg-white rounded-3xl shadow-lg border-2 border-amber-300 p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-5">
+                <!-- QR Code + Instructions -->
+                <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                    <div class="bg-white p-2.5 rounded-2xl border-2 border-red-700 shadow-md shrink-0">
+                        <div id="qrcode-container" class="w-[116px] h-[116px] flex items-center justify-center"></div>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="inline-flex items-center gap-2 bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                            <span>📱</span> Rejoindre sur téléphone
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-800">
+                            Scannez le QR code avec votre appareil photo
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-600 max-w-md">
+                            Les joueurs reçoivent leurs cartons sur smartphone et suivent le tirage en direct.
+                        </p>
+                        <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <span class="text-xs font-semibold text-slate-500">Code de salle :</span>
+                            <span id="display-room-code" class="font-mono font-extrabold text-base sm:text-lg bg-amber-300 text-red-950 px-3 py-0.5 rounded-lg tracking-widest border border-amber-400">
+                                ----
+                            </span>
+                            <button onclick="copyInviteLink()" class="text-xs font-semibold text-red-700 hover:text-red-900 bg-red-50 hover:bg-red-100 px-2.5 py-1 rounded-lg border border-red-200 transition">
+                                📋 Copier le lien
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
-        <!-- Boutons de contrôle -->
-        <div class="w-full space-y-2.5">
-          <button id="btn-draw" onclick="drawNextNumber()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-display text-xl font-bold shadow-lg active:scale-[0.99] transition cursor-pointer">
-            🎱 Tirer un numéro
-          </button>
+                <!-- Joueurs connectés en direct -->
+                <div class="w-full lg:w-80 bg-amber-50/80 rounded-2xl p-3.5 border border-amber-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                            Joueurs connectés
+                        </span>
+                        <span id="connected-players-count" class="bg-red-700 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                    </div>
+                    <div id="connected-players-list" class="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto text-xs">
+                        <span class="text-slate-400 italic">En attente de joueurs sur mobile...</span>
+                    </div>
+                </div>
+            </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-auto" onclick="toggleAutoDraw()" class="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm transition cursor-pointer">
-              ⏱️ Auto (5s) : OFF
-            </button>
-            <button onclick="resetGame()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
-              🔄 Nouvelle partie
-            </button>
-          </div>
-        </div>
-      </div>
+            <!-- CORPS DU TIRAGE (BOULIER + GRILLE 1 À 90) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- TABLEAU DE CONTROLE 1 A 90 -->
-      <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-amber-200 shadow-sm p-5 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-xl font-bold text-slate-900">📋 Tableau de contrôle (1 à 90)</h3>
-            <p class="text-xs text-slate-500">Synchronisé en direct avec tous les téléphones</p>
-          </div>
-          <div class="flex items-center gap-3 text-xs font-bold">
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full border border-slate-300 inline-block"></span> En attente</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> Sorti</span>
-            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-400 border-2 border-red-700 inline-block"></span> Dernier</span>
-          </div>
-        </div>
+                <!-- COLONNE GAUCHE (5 cols) : BOULIER & CONTRÔLES -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-white rounded-3xl shadow-xl border-2 border-amber-200/80 p-5 sm:p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+                                Boulier Officiel
+                            </span>
+                            <span class="text-sm font-semibold text-slate-500">
+                                Tirés : <strong id="drawn-count" class="text-red-700 text-base">0</strong> / 90
+                            </span>
+                        </div>
 
-        <div id="host-board" class="grid grid-cols-10 gap-1.5 sm:gap-2"></div>
-      </div>
-    </div>
-  </div>
+                        <!-- Boulier + Grosse Boule -->
+                        <div class="flex flex-col sm:flex-row lg:flex-col items-center justify-around gap-5 py-2">
+                            <!-- Boulier animé -->
+                            <div class="relative flex flex-col items-center">
+                                <div id="boulier-cage" class="w-32 h-32 sm:w-36 sm:h-36 rounded-full border-4 border-amber-400 bg-gradient-to-b from-sky-50/90 to-amber-100/70 shadow-inner relative overflow-hidden flex items-center justify-center">
+                                    <div class="absolute top-2 left-4 w-10 h-5 bg-white/60 rounded-full transform -rotate-25 pointer-events-none"></div>
+                                    <div class="mini-ball-1 w-6 h-6 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-3 left-6">14</div>
+                                    <div class="mini-ball-2 w-6 h-6 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold flex items-center justify-center shadow absolute bottom-2 right-6">77</div>
+                                    <div class="mini-ball-3 w-6 h-6 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-6 left-12">42</div>
+                                    <div class="mini-ball-4 w-6 h-6 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-2 left-11">89</div>
+                                    <div class="mini-ball-5 w-6 h-6 rounded-full bg-purple-600 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-5 right-4">3</div>
+                                    <div class="w-full h-1 bg-amber-500/30 absolute"></div>
+                                </div>
+                                <div class="w-24 h-3 bg-gradient-to-r from-amber-800 via-amber-500 to-amber-800 rounded-b-xl -mt-1 shadow"></div>
+                            </div>
 
-  <!-- ECRAN JOUEUR (SMARTPHONE) -->
-  <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
-    
-    <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS -->
-    <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
-      <div class="text-center mb-5">
-        <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold uppercase">
-          Salle <span id="player-room-label">----</span>
-        </span>
-        <h2 class="text-2xl font-bold text-slate-900 mt-2">Rejoindre le Loto</h2>
-        <p class="text-sm text-slate-600">Entrez votre prénom et choisissez vos cartons</p>
-      </div>
+                            <!-- Grosse boule tirée -->
+                            <div class="flex flex-col items-center text-center w-full">
+                                <div id="current-ball" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full loto-ball-3d flex items-center justify-center border-4 border-white select-none">
+                                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-white/95 shadow-inner flex flex-col items-center justify-center">
+                                        <span id="current-number" class="font-festive text-5xl sm:text-6xl font-bold text-slate-800 tracking-tight">--</span>
+                                    </div>
+                                </div>
 
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Votre prénom</label>
-          <input id="player-name-input" type="text" maxlength="18" placeholder="Ex: Maëlia" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-red-600 focus:outline-none font-bold text-lg" />
-        </div>
+                                <!-- Surnom traditionnel -->
+                                <div id="nickname-box" class="mt-3 min-h-[3.2rem] flex items-center justify-center px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 w-full max-w-xs">
+                                    <span id="current-nickname" class="font-festive text-base sm:text-lg font-semibold text-red-800 leading-tight">
+                                        Prêt pour le premier tirage !
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
 
-        <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Nombre de cartons</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="selectCardCount(1)" id="card-opt-1" class="card-opt py-3 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold cursor-pointer">1 carton</button>
-            <button type="button" onclick="selectCardCount(2)" id="card-opt-2" class="card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer">2 cartons</button>
-            <button type="button" onclick="selectCardCount(3)" id="card-opt-3" class="card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer">3 cartons</button>
-          </div>
-        </div>
+                        <!-- Options Surnoms & Voix -->
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm text-slate-600">
+                            <label class="flex items-center gap-2 cursor-pointer font-medium select-none">
+                                <input type="checkbox" id="toggle-nicknames" checked onchange="toggleNicknameDisplay()" class="w-4 h-4 rounded text-red-700">
+                                Surnoms traditionnels
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer font-medium select-none">
+                                <input type="checkbox" id="toggle-voice" checked class="w-4 h-4 rounded text-red-700">
+                                🗣️ Voix auto
+                            </label>
+                        </div>
 
-        <button id="btn-join-game" onclick="connectPlayerToHost()" class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-display text-xl font-bold shadow-lg cursor-pointer">
-          🎟️ Recevoir mes cartons
-        </button>
+                        <!-- Bouton Tirer un numéro -->
+                        <div class="mt-4">
+                            <button id="btn-draw" onclick="drawNextNumber()"
+                                class="w-full py-4 px-6 rounded-2xl font-festive font-bold text-xl sm:text-2xl text-white bg-gradient-to-r from-red-700 via-red-600 to-amber-500 hover:from-red-800 hover:to-amber-600 shadow-lg shadow-red-600/25 transform transition active:scale-95 flex items-center justify-center gap-3 cursor-pointer">
+                                <span>🎲</span> Tirer un numéro
+                            </button>
+                        </div>
 
-        <p id="player-connect-status" class="text-center text-xs font-semibold text-slate-500 min-h-[18px]"></p>
-      </div>
-    </div>
+                        <!-- Tirage Automatique & Réinitialiser -->
+                        <div class="mt-4 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button id="btn-auto" onclick="toggleAutoDraw()"
+                                    class="flex-1 py-2.5 px-3 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow transition flex items-center justify-center gap-1.5">
+                                    <span id="auto-icon">▶️</span>
+                                    <span id="auto-label">Tirage Auto</span>
+                                </button>
 
-    <!-- ETAPE 2 : PLATEAU DE JEU MOBILE -->
-    <div id="player-game" class="hidden space-y-3 pb-6">
-      
-      <!-- BANDEAU PALIER EN COURS SUR MOBILE -->
-      <div id="player-stage-banner" class="rounded-2xl p-3 text-center shadow-md bg-gradient-to-r from-red-700 to-amber-600 text-white border border-amber-300">
-        <div class="text-[11px] uppercase tracking-wider font-bold text-amber-200">Palier actuel</div>
-        <div id="player-stage-text" class="text-lg sm:text-xl font-display font-bold">
-          🎯 NOUS JOUONS LA QUINE
-        </div>
-        <div id="player-winners-bar" class="mt-1 flex flex-wrap justify-center gap-1.5 text-[11px]"></div>
-      </div>
+                                <select id="auto-speed" onchange="updateAutoSpeed()" title="Cadence du tirage automatique"
+                                    class="py-2.5 px-2.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-300 text-slate-700 cursor-pointer">
+                                    <option value="3">Toutes les 3s</option>
+                                    <option value="5" selected>Toutes les 5s</option>
+                                    <option value="8">Toutes les 8s</option>
+                                    <option value="12">Toutes les 12s</option>
+                                </select>
 
-      <!-- Barre supérieure : Dernier numéro tiré -->
-      <div class="bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-14 h-14 rounded-full loto-ball flex items-center justify-center border-2 border-amber-300 shrink-0">
-            <span id="player-last-ball" class="font-display text-2xl font-bold text-slate-900">--</span>
-          </div>
-          <div>
-            <div class="text-xs font-bold text-slate-500 uppercase">Dernier numéro</div>
-            <div id="player-ball-info" class="text-sm font-bold text-slate-800">En attente du tirage...</div>
-            <div class="text-[11px] text-slate-500">Tirés : <span id="player-drawn-count">0</span>/90</div>
-          </div>
-        </div>
-        <span id="player-conn-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-          En direct
-        </span>
-      </div>
+                                <button onclick="confirmResetGame()"
+                                    class="py-2.5 px-3 rounded-xl font-semibold text-sm bg-white hover:bg-red-50 text-red-700 border border-red-200 transition flex items-center justify-center gap-1">
+                                    <span>🔄</span> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
-      <!-- Bouton dynamique pour crier le palier en cours -->
-      <div class="bg-white rounded-2xl border border-amber-200 p-2.5 shadow-sm">
-        <button id="btn-claim-stage" onclick="claimCurrentStage()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-600 hover:to-red-700 text-white font-display text-lg font-bold shadow active:scale-[0.98] transition cursor-pointer">
-          📣 CRIER QUINE !
-        </button>
-        <p id="player-claim-feedback" class="text-center text-xs font-bold mt-1.5 min-h-[16px] text-slate-600"></p>
-      </div>
+                    <!-- Historique des 6 derniers numéros -->
+                    <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 flex items-center gap-1.5">
+                            <span>⏱️</span> Derniers numéros sortis
+                        </h3>
+                        <div id="recent-history" class="flex items-center gap-2 overflow-x-auto pb-1 min-h-[3rem]">
+                            <span class="text-sm text-slate-400 italic">Aucun numéro tiré.</span>
+                        </div>
+                    </div>
+                </div>
 
-      <!-- Liste des cartons du joueur -->
-      <div id="player-cards-container" class="space-y-4"></div>
-    </div>
-  </div>
+                <!-- COLONNE DROITE (7 cols) : TABLEAU DES 90 NUMÉROS -->
+                <div class="lg:col-span-7 bg-white rounded-3xl shadow-xl border-2 border-amber-200/80 p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                                <span>📋</span> Tableau de contrôle (1 à 90)
+                            </h2>
+                            <p class="text-xs text-slate-500">Synchronisé en direct avec tous les téléphones</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs font-semibold">
+                            <span class="flex items-center gap-1 text-slate-600"><span class="w-3 h-3 rounded-full bg-slate-100 border border-slate-300 inline-block"></span> En attente</span>
+                            <span class="flex items-center gap-1 text-red-700"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> Sorti</span>
+                            <span class="flex items-center gap-1 text-amber-700"><span class="w-3 h-3 rounded-full bg-amber-400 ring-2 ring-red-600 inline-block"></span> Dernier</span>
+                        </div>
+                    </div>
 
-  <!-- MODALE D'ANNONCE DE VICTOIRE -->
-  <div id="win-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center shadow-2xl ball-pop">
-      <div class="text-5xl mb-2">🏆</div>
-      <div id="win-modal-badge" class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold uppercase tracking-wider mb-2">
-        QUINE VALIDÉE !
-      </div>
-      <h3 id="win-modal-title" class="text-3xl font-display font-bold text-slate-900 mb-2">Bravo !</h3>
-      <p id="win-modal-desc" class="text-slate-600 text-base mb-5"></p>
-      <div id="win-modal-next" class="p-3 rounded-2xl bg-amber-100 border border-amber-300 text-amber-950 font-display font-bold text-lg mb-5"></div>
-      <button onclick="closeWinModal()" class="w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base cursor-pointer">
-        Continuer la partie
-      </button>
-    </div>
-  </div>
+                    <div id="master-board" class="grid grid-cols-10 gap-1.5 sm:gap-2"></div>
 
-  <script>
-    // ==========================================
-    // CONFIGURATION & ETAT GLOBAL DU JEU
-    // ==========================================
-    const STAGES = [
-      {
-        id: 'quine',
-        linesRequired: 1,
-        bannerText: '🎯 NOUS JOUONS LA QUINE',
-        claimLabel: '📣 CRIER QUINE !',
-        winTitle: 'QUINE VALIDÉE !'
-      },
-      {
-        id: 'double_quine',
-        linesRequired: 2,
-        bannerText: '🔥 NOUS JOUONS LA DOUBLE QUINE',
-        claimLabel: '📣 CRIER DOUBLE QUINE !',
-        winTitle: 'DOUBLE QUINE VALIDÉE !'
-      },
-      {
-        id: 'carton_plein',
-        linesRequired: 3,
-        bannerText: '👑 NOUS JOUONS LE CARTON PLEIN',
-        claimLabel: '📣 CRIER CARTON PLEIN !',
-        winTitle: 'CARTON PLEIN VALIDÉ !'
-      }
-    ];
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>💡 Cliquez sur un numéro du tableau pour l'ajouter/retirer manuellement.</span>
+                        <span id="remaining-count" class="font-semibold text-slate-700">90 boules restantes</span>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-    const BALL_NICKNAMES = {
-      1: "Le petit tout seul",
-      11: "Les deux jambes",
-      13: "Le porte-bonheur",
-      22: "Les deux cocottes",
-      33: "Les deux bossus",
-      51: "À la santé !",
-      69: "Tête-bêche",
-      77: "Les deux cannes",
-      88: "Les deux gros",
-      90: "Le grand-père !"
-    };
+        <!-- ===================================================================== -->
+        <!-- VUE 2 : MODE JOUEUR (SMARTPHONE & PC)                                 -->
+        <!-- ===================================================================== -->
+        <section id="view-joueur" class="hidden space-y-4 sm:space-y-5">
 
-    let peer = null;
-    let roomCode = '';
-    let isHost = false;
+            <!-- BANDEAU EN DIRECT DU TIRAGE ANIMATEUR (Fixe en haut pour le joueur mobile) -->
+            <div class="bg-gradient-to-r from-red-900 via-red-800 to-amber-700 text-white rounded-3xl p-4 shadow-xl border-2 border-amber-300">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <!-- Dernier numéro tiré -->
+                    <div class="flex items-center gap-3.5 w-full sm:w-auto">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full loto-ball-3d border-2 border-white flex items-center justify-center shrink-0 shadow-lg">
+                            <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-white flex items-center justify-center">
+                                <span id="joueur-big-last" class="font-festive text-2xl sm:text-3xl font-bold text-slate-900">--</span>
+                            </div>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider bg-amber-300 text-red-950 px-2 py-0.5 rounded-full">
+                                    Salle <span id="joueur-room-label">----</span>
+                                </span>
+                                <span id="joueur-name-badge" class="text-xs text-amber-200 font-semibold truncate">Joueur</span>
+                            </div>
+                            <div id="joueur-last-nickname" class="font-festive text-base sm:text-lg text-white mt-1 truncate">
+                                En attente du tirage de l'animateur...
+                            </div>
+                        </div>
+                    </div>
 
-    // Etat Animateur
-    let drawnNumbers = [];
-    let currentStageIndex = 0; // 0 = Quine, 1 = Double Quine, 2 = Carton Plein, 3 = Terminé
-    let stageWinners = {
-      quine: null,
-      double_quine: null,
-      carton_plein: null
-    };
-    let connectedPlayers = {}; // peerId -> { conn, name, cards }
-    let autoDrawTimer = null;
+                    <!-- 5 derniers numéros sortis -->
+                    <div class="w-full sm:w-auto border-t sm:border-t-0 pt-2.5 sm:pt-0 border-red-700/60">
+                        <div class="text-[11px] uppercase tracking-wider text-amber-200 font-semibold mb-1.5 text-center sm:text-right">
+                            5 derniers numéros sortis :
+                        </div>
+                        <div id="joueur-recent-5" class="flex items-center justify-center sm:justify-end gap-1.5">
+                            <span class="text-xs text-amber-100/70 italic">Aucun tirage</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-    // Etat Joueur
-    let hostConnection = null;
-    let selectedCardCount = 1;
-    let myCards = []; // [ { id, grid (3x9), marked: Set } ]
-    let playerDrawnNumbers = [];
-    let playerStageIndex = 0;
-    let playerWinners = { quine: null, double_quine: null, carton_plein: null };
+            <!-- BARRE D'OUTILS CARTONS & OPTIONS -->
+            <div class="bg-white rounded-3xl shadow-md border border-amber-200 p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-center gap-2 w-full md:w-auto">
+                    <label for="card-count-select" class="font-festive font-semibold text-slate-800 text-sm sm:text-base">
+                        🎟️ Cartons :
+                    </label>
+                    <select id="card-count-select" onchange="changeCardCount()"
+                        class="bg-amber-50 border-2 border-amber-300 text-amber-950 font-bold rounded-xl px-3 py-1.5 text-sm focus:outline-none cursor-pointer">
+                        <option value="1">1 Carton</option>
+                        <option value="2">2 Cartons</option>
+                        <option value="3" selected>3 Cartons</option>
+                        <option value="4">4 Cartons</option>
+                        <option value="5">5 Cartons</option>
+                        <option value="6">6 Cartons (Plaque complète)</option>
+                    </select>
 
-    // ==========================================
-    // INITIALISATION URL
-    // ==========================================
-    window.addEventListener('DOMContentLoaded', () => {
-      const params = new URLSearchParams(window.location.search);
-      const joinCode = params.get('room');
-      if (joinCode) {
-        roomCode = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-        openPlayerScreen();
-      }
-    });
+                    <button onclick="confirmRegenerateCards()"
+                        class="px-3 py-1.5 rounded-xl font-semibold text-xs sm:text-sm bg-amber-500 hover:bg-amber-600 text-white shadow transition active:scale-95">
+                        🔀 Changer
+                    </button>
+                </div>
 
-    function showJoinForm() {
-      document.getElementById('manual-join-box').classList.remove('hidden');
-      document.getElementById('manual-room-code').focus();
-    }
+                <!-- Options Aide Visuelle & Rejoindre une autre salle -->
+                <div class="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
+                    <label class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl cursor-pointer select-none border border-slate-200" title="Surligne discrètement les numéros déjà tirés sur vos cartons">
+                        <input type="checkbox" id="toggle-visual-help" onchange="toggleVisualHelp()" class="w-4 h-4 rounded text-amber-600">
+                        <span class="font-medium text-slate-700">Aide visuelle</span>
+                    </label>
 
-    function goToJoinWithCode() {
-      const val = document.getElementById('manual-room-code').value.trim().toUpperCase();
-      if (val.length < 4) {
-        alert('Veuillez entrer le code de salle à 4 lettres affiché sur l’écran principal.');
-        return;
-      }
-      roomCode = val;
-      openPlayerScreen();
-    }
+                    <button onclick="promptJoinDifferentRoom()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-200 transition">
+                        🔗 Changer de salle
+                    </button>
+                </div>
+            </div>
 
-    // ==========================================
-    // GENERATION D'UN CARTON FRANCAIS 3x9 (15 NUMEROS)
-    // ==========================================
-    function generateFrenchCarton(cardIndex) {
-      while (true) {
-        // 3 lignes x 9 colonnes, 5 numéros par ligne
-        const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
-        const colCounts = Array(9).fill(0);
-        let valid = true;
+            <!-- BOUTONS D'ANNONCE OFFICIELLE (QUINE / DOUBLE QUINE / CARTON PLEIN) -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3">
+                <button onclick="claimPrize('quine')"
+                    class="py-3 px-2 sm:px-4 rounded-2xl font-festive font-bold text-sm sm:text-lg text-white bg-gradient-to-b from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-md border-b-4 border-amber-800 active:translate-y-0.5 transition flex flex-col sm:flex-row items-center justify-center gap-1">
+                    <span>🎉</span>
+                    <span>J'ai QUINE !</span>
+                </button>
+                <button onclick="claimPrize('doubleQuine')"
+                    class="py-3 px-2 sm:px-4 rounded-2xl font-festive font-bold text-sm sm:text-lg text-white bg-gradient-to-b from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md border-b-4 border-orange-800 active:translate-y-0.5 transition flex flex-col sm:flex-row items-center justify-center gap-1">
+                    <span>🔥</span>
+                    <span>DOUBLE QUINE !</span>
+                </button>
+                <button onclick="claimPrize('cartonPlein')"
+                    class="py-3 px-2 sm:px-4 rounded-2xl font-festive font-bold text-sm sm:text-lg text-white bg-gradient-to-b from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 shadow-md border-b-4 border-red-900 active:translate-y-0.5 transition flex flex-col sm:flex-row items-center justify-center gap-1">
+                    <span>🏆</span>
+                    <span>CARTON PLEIN !</span>
+                </button>
+            </div>
 
-        for (let r = 0; r < 3; r++) {
-          const cols = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-          // Prioriser les colonnes encore vides sur la dernière ligne
-          if (r === 2) {
-            const emptyCols = cols.filter(c => colCounts[c] === 0);
-            if (emptyCols.length > 5) { valid = false; break; }
-            const otherCols = cols.filter(c => colCounts[c] === 1).sort(() => Math.random() - 0.5);
-            const chosen = [...emptyCols, ...otherCols.slice(0, 5 - emptyCols.length)];
-            chosen.forEach(c => { layout[r][c] = true; colCounts[c]++; });
-          } else {
-            const available = cols.filter(c => colCounts[c] < 2).sort(() => Math.random() - 0.5);
-            if (available.length < 5) { valid = false; break; }
-            available.slice(0, 5).forEach(c => { layout[r][c] = true; colCounts[c]++; });
-          }
-        }
+            <!-- GRILLE DES CARTONS DU JOUEUR -->
+            <div id="cards-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6"></div>
 
-        if (!valid || colCounts.some(count => count === 0)) continue;
+        </section>
 
-        // Remplir avec les nombres triés par colonne
-        const grid = Array.from({ length: 3 }, () => Array(9).fill(null));
-        for (let c = 0; c < 9; c++) {
-          const min = c === 0 ? 1 : c * 10;
-          const max = c === 8 ? 90 : c * 10 + 9;
-          const pool = [];
-          for (let n = min; n <= max; n++) pool.push(n);
-          pool.sort(() => Math.random() - 0.5);
+    </main>
 
-          const rowsWithNum = [];
-          for (let r = 0; r < 3; r++) {
-            if (layout[r][c]) rowsWithNum.push(r);
-          }
-          const picked = pool.slice(0, rowsWithNum.length).sort((a, b) => a - b);
-          rowsWithNum.forEach((r, idx) => {
-            grid[r][c] = picked[idx];
-          });
-        }
+    <!-- PIED DE PAGE -->
+    <footer class="bg-white border-t border-amber-200/70 py-3 px-4 mt-6 text-center text-xs text-slate-500">
+        <p>Grand Loto Français Multijoueur • Synchronisation temps réel &amp; Cartons officiels 3×9 • Bonne chance à tous ! 🍀</p>
+    </footer>
 
-        return {
-          id: cardIndex + 1,
-          grid,
-          marked: new Set()
+    <!-- ===================================================================== -->
+    <!-- LOGIQUE JAVASCRIPT TEMPS RÉEL (MQTT + BROADCASTCHANNEL) & JEU         -->
+    <!-- ===================================================================== -->
+    <script>
+        /**
+         * SURNOMS TRADITIONNELS DU LOTO FRANÇAIS (1 à 90)
+         */
+        const LOTO_NICKNAMES = {
+            1: "Le petit tout seul", 2: "Les amoureux de Saint-Valentin", 3: "L'oreille de cochon",
+            4: "La chaise renversée", 5: "La pleine main", 6: "La queue en l'air",
+            7: "Le porte-bonheur", 8: "La grosse dame ou la cacahuète", 9: "Monsieur Neuf",
+            10: "La petite dizaine", 11: "Les deux jambes de Brigitte", 12: "La douzaine d'huîtres",
+            13: "Le chiffre porte-bonheur", 14: "L'homme fort", 15: "Le rugby à quinze",
+            16: "La belle seize", 17: "Le petit police", 18: "Les pompiers ! Pin-pon !",
+            19: "Saint-Joseph", 20: "Le vin sans eau", 21: "La moutarde de Dijon",
+            22: "Les deux cocottes / Les flics !", 23: "La Creuse", 24: "Le réveillon de Noël",
+            25: "Petit Papa Noël !", 26: "Le nougat de Montélimar", 27: "L'Eure du tirage",
+            28: "La belle-mère", 29: "Le Finistère, le bout du monde", 30: "Le trentenaire",
+            31: "La Saint-Sylvestre", 32: "Les dents de la bouche", 33: "Les deux bossus / Dites 33 !",
+            34: "L'Hérault", 35: "L'Ille-et-Vilaine", 36: "Les chandelles !",
+            37: "La température normale", 38: "L'Isère", 39: "Le Jura",
+            40: "Les Landes", 41: "Le Loir-et-Cher", 42: "Les Verts de Saint-Étienne",
+            43: "La Haute-Loire", 44: "Les deux chaises", 45: "La moitié du chemin !",
+            46: "Le Lot", 47: "Le Lot-et-Garonne", 48: "La Lozère",
+            49: "Le Maine-et-Loire", 50: "Le demi-siècle", 51: "Le pastis ! Avec modération",
+            52: "Les cartes du jeu", 53: "La Mayenne", 54: "La Meurthe-et-Moselle",
+            55: "Les deux mouettes", 56: "Le Morbihan", 57: "La Moselle",
+            58: "La Nièvre", 59: "Les Ch'tis du Nord", 60: "L'heure complète",
+            61: "L'Orne", 62: "Le Pas-de-Calais", 63: "Le Puy-de-Dôme",
+            64: "Les Pyrénées-Atlantiques", 65: "Les Hautes-Pyrénées", 66: "La route 66",
+            67: "Le Bas-Rhin", 68: "Le Haut-Rhin", 69: "Tête-bêche !",
+            70: "L'année terrible", 71: "La Saône-et-Loire", 72: "Les 24 Heures du Mans",
+            73: "La Savoie", 74: "La Haute-Savoie", 75: "La capitale, Paris !",
+            76: "La Seine-Maritime", 77: "Les deux pioches", 78: "Les Yvelines",
+            79: "Les Deux-Sèvres", 80: "Les quatre-vingts", 81: "Le Tarn",
+            82: "Le Tarn-et-Garonne", 83: "Le soleil du Var", 84: "Le Vaucluse",
+            85: "La Vendée", 86: "La Vienne", 87: "La Haute-Vienne",
+            88: "Les deux grosses dames", 89: "La Révolution française", 90: "Le grand-père !"
         };
-      }
-    }
 
-    // ==========================================
-    // MODE ANIMATEUR (HOST)
-    // ==========================================
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
-    }
+        const CARD_THEMES = [
+            { border: "border-rose-500", headerBg: "bg-rose-700", cellBorder: "border-rose-200" },
+            { border: "border-sky-500", headerBg: "bg-sky-700", cellBorder: "border-sky-200" },
+            { border: "border-emerald-500", headerBg: "bg-emerald-700", cellBorder: "border-emerald-200" },
+            { border: "border-amber-500", headerBg: "bg-amber-600", cellBorder: "border-amber-200" },
+            { border: "border-purple-500", headerBg: "bg-purple-700", cellBorder: "border-purple-200" },
+            { border: "border-orange-500", headerBg: "bg-orange-600", cellBorder: "border-orange-200" }
+        ];
 
-    function startHost() {
-      isHost = true;
-      roomCode = generateRoomCode();
-
-      document.getElementById('screen-home').classList.add('hidden');
-      document.getElementById('screen-host').classList.remove('hidden');
-      document.getElementById('host-room-code').textContent = roomCode;
-
-      buildHostBoard();
-      updateHostStageUI();
-
-      // Générer l'URL d'invitation et le QR code
-      const baseUrl = window.location.href.split('?')[0];
-      const inviteUrl = `${baseUrl}?room=${roomCode}`;
-      new QRCode(document.getElementById('qrcode'), {
-        text: inviteUrl,
-        width: 118,
-        height: 118,
-        colorDark: '#991b1b',
-        colorLight: '#ffffff',
-        correctLevel: QRCode.CorrectLevel.M
-      });
-
-      // Initialiser PeerJS
-      peer = new Peer(`loto-mfr-${roomCode}`);
-      peer.on('connection', (conn) => {
-        conn.on('data', (data) => handleHostMessage(conn, data));
-        conn.on('close', () => {
-          delete connectedPlayers[conn.peer];
-          renderHostPlayers();
-        });
-      });
-    }
-
-    function copyInviteLink() {
-      const baseUrl = window.location.href.split('?')[0];
-      const inviteUrl = `${baseUrl}?room=${roomCode}`;
-      navigator.clipboard.writeText(inviteUrl);
-      const btn = document.getElementById('btn-copy-link');
-      btn.textContent = '✅ Lien copié !';
-      setTimeout(() => { btn.textContent = '📋 Copier le lien'; }, 2000);
-    }
-
-    function buildHostBoard() {
-      const board = document.getElementById('host-board');
-      board.innerHTML = '';
-      for (let i = 1; i <= 90; i++) {
-        const cell = document.createElement('div');
-        cell.id = `board-num-${i}`;
-        cell.textContent = i;
-        cell.className = 'aspect-square rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center font-display font-bold text-sm sm:text-base text-slate-400 transition-all';
-        board.appendChild(cell);
-      }
-    }
-
-    function drawNextNumber() {
-      if (drawnNumbers.length >= 90) return;
-      if (currentStageIndex >= STAGES.length) return;
-
-      const remaining = [];
-      for (let i = 1; i <= 90; i++) {
-        if (!drawnNumbers.includes(i)) remaining.push(i);
-      }
-      const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
-      drawnNumbers.push(nextNum);
-
-      // Mise à jour visuelle du boulier
-      const ballEl = document.getElementById('host-current-ball');
-      ballEl.classList.remove('ball-pop');
-      void ballEl.offsetWidth;
-      ballEl.classList.add('ball-pop');
-
-      document.getElementById('host-ball-number').textContent = nextNum;
-      document.getElementById('host-drawn-count').textContent = drawnNumbers.length;
-      document.getElementById('host-ball-call').textContent = BALL_NICKNAMES[nextNum] || `Le numéro ${nextNum} !`;
-
-      // Mise à jour du tableau 1 à 90
-      drawnNumbers.forEach((num, idx) => {
-        const cell = document.getElementById(`board-num-${num}`);
-        if (idx === drawnNumbers.length - 1) {
-          cell.className = 'aspect-square rounded-xl border-2 border-red-800 bg-amber-400 text-slate-950 flex items-center justify-center font-display font-bold text-base sm:text-lg scale-105 shadow-md transition-all';
-        } else {
-          cell.className = 'aspect-square rounded-xl border border-red-700 bg-red-600 text-white flex items-center justify-center font-display font-bold text-sm sm:text-base transition-all';
-        }
-      });
-
-      // Historique des 5 derniers
-      const recentBox = document.getElementById('host-recent-balls');
-      recentBox.innerHTML = '';
-      drawnNumbers.slice(-5).reverse().forEach((num, idx) => {
-        const badge = document.createElement('span');
-        badge.textContent = num;
-        badge.className = idx === 0
-          ? 'w-9 h-9 rounded-full bg-amber-400 border-2 border-red-700 text-slate-950 font-display font-bold flex items-center justify-center text-sm shadow'
-          : 'w-8 h-8 rounded-full bg-red-100 text-red-900 font-display font-bold flex items-center justify-center text-xs';
-        recentBox.appendChild(badge);
-      });
-
-      broadcastState();
-    }
-
-    function toggleAutoDraw() {
-      const btn = document.getElementById('btn-auto');
-      if (autoDrawTimer) {
-        clearInterval(autoDrawTimer);
-        autoDrawTimer = null;
-        btn.textContent = '⏱️ Auto (5s) : OFF';
-        btn.classList.remove('bg-emerald-200', 'text-emerald-950');
-        btn.classList.add('bg-amber-100', 'text-amber-950');
-      } else {
-        drawNextNumber();
-        autoDrawTimer = setInterval(() => {
-          if (drawnNumbers.length >= 90 || currentStageIndex >= STAGES.length) {
-            toggleAutoDraw();
-          } else {
-            drawNextNumber();
-          }
-        }, 5000);
-        btn.textContent = '⏱️ Auto (5s) : ON';
-        btn.classList.remove('bg-amber-100');
-        btn.classList.add('bg-emerald-200', 'text-emerald-950');
-      }
-    }
-
-    function resetGame() {
-      if (autoDrawTimer) toggleAutoDraw();
-      drawnNumbers = [];
-      currentStageIndex = 0;
-      stageWinners = { quine: null, double_quine: null, carton_plein: null };
-
-      document.getElementById('host-ball-number').textContent = '--';
-      document.getElementById('host-drawn-count').textContent = '0';
-      document.getElementById('host-ball-call').textContent = 'Nouvelle partie lancée !';
-      document.getElementById('host-recent-balls').innerHTML = '<span class="text-xs text-slate-400">Aucun tirage pour le moment</span>';
-
-      buildHostBoard();
-      updateHostStageUI();
-
-      // Envoyer un signal de réinitialisation avec nouveaux cartons aux joueurs
-      Object.values(connectedPlayers).forEach(player => {
-        player.conn.send({
-          type: 'RESET_GAME',
-          drawnNumbers: [],
-          currentStageIndex: 0,
-          stageWinners
-        });
-      });
-    }
-
-    function handleHostMessage(conn, data) {
-      if (data.type === 'JOIN') {
-        connectedPlayers[conn.peer] = {
-          conn,
-          name: data.name || 'Joueur',
-          cards: data.cards || []
+        /**
+         * ÉTAT GLOBAL
+         */
+        const state = {
+            mode: 'animateur',
+            roomCode: '',
+            isHost: true,
+            clientId: 'usr_' + Math.random().toString(36).substring(2, 9),
+            playerName: '',
+            players: {}, // { clientId: { name, lastSeen } }
+            drawnNumbers: [],
+            availableNumbers: [],
+            isAutoDrawing: false,
+            autoIntervalId: null,
+            autoSpeedSeconds: 5,
+            showNicknames: true,
+            soundEnabled: true,
+            visualHelp: false, // Désactivé par défaut pour le plaisir du jeu
+            cardCount: 3,
+            cards: [],
+            confirmCallback: null
         };
-        renderHostPlayers();
-        conn.send({
-          type: 'SYNC_STATE',
-          drawnNumbers,
-          currentStageIndex,
-          stageWinners
-        });
-      }
 
-      if (data.type === 'CLAIM_STAGE') {
-        validatePlayerClaim(conn, data);
-      }
-    }
+        /**
+         * CONNEXION TEMPS RÉEL (MQTT WebSocket Public Sécurisé + BroadcastChannel local)
+         * Permet aux smartphones en 4G ou Wi-Fi de communiquer instantanément avec le PC
+         * sans aucune clé API à configurer.
+         */
+        let mqttClient = null;
+        let localChannel = null;
 
-    // ==========================================
-    // VALIDATION OFFICIELLE DU PALIER (VERROUILLAGE)
-    // ==========================================
-    function validatePlayerClaim(conn, data) {
-      // Si la partie est déjà terminée
-      if (currentStageIndex >= STAGES.length) {
-        conn.send({ type: 'CLAIM_RESULT', valid: false, reason: 'La partie est déjà terminée !' });
-        return;
-      }
-
-      const activeStage = STAGES[currentStageIndex];
-
-      // Vérifier si le joueur réclame bien le palier actuel (sinon déjà remporté par quelqu'un d'autre)
-      if (data.stageId !== activeStage.id) {
-        conn.send({
-          type: 'CLAIM_RESULT',
-          valid: false,
-          reason: `Trop tard ! Ce palier a déjà été validé. ${activeStage.bannerText}`
-        });
-        return;
-      }
-
-      // Vérifier côté animateur les cartons officiels du joueur par rapport aux numéros réellement tirés
-      const player = connectedPlayers[conn.peer];
-      const cardsToCheck = (player && player.cards && player.cards.length) ? player.cards : (data.cards || []);
-      const drawnSet = new Set(drawnNumbers);
-
-      let isValid = false;
-      for (const card of cardsToCheck) {
-        let completedLines = 0;
-        for (let r = 0; r < 3; r++) {
-          const rowNums = card.grid[r].filter(n => n !== null);
-          if (rowNums.length === 5 && rowNums.every(n => drawnSet.has(n))) {
-            completedLines++;
-          }
-        }
-        if (completedLines >= activeStage.linesRequired) {
-          isValid = true;
-          break;
-        }
-      }
-
-      if (!isValid) {
-        conn.send({
-          type: 'CLAIM_RESULT',
-          valid: false,
-          reason: `Fausse annonce ! Vous n'avez pas encore ${activeStage.linesRequired} ligne(s) complète(s) parmi les numéros sortis.`
-        });
-        return;
-      }
-
-      // VICTOIRE VALIDEE : VERROUILLAGE IMMEDIAT ET PASSAGE AU PALIER SUIVANT
-      if (autoDrawTimer) toggleAutoDraw(); // Pause auto pendant l'annonce
-
-      const winnerName = (player && player.name) || data.playerName || 'Un joueur';
-      stageWinners[activeStage.id] = winnerName;
-      currentStageIndex++; // Passe immédiatement au palier suivant (plus personne ne peut dire Quine !)
-
-      updateHostStageUI();
-      broadcastState();
-
-      // Annoncer la victoire à tous les appareils
-      const announcement = {
-        type: 'STAGE_WON',
-        stageId: activeStage.id,
-        winTitle: activeStage.winTitle,
-        winnerName,
-        currentStageIndex,
-        stageWinners
-      };
-
-      Object.values(connectedPlayers).forEach(p => p.conn.send(announcement));
-      showWinModal(activeStage.winTitle, winnerName, currentStageIndex);
-    }
-
-    function updateHostStageUI() {
-      const stageTextEl = document.getElementById('host-stage-text');
-      const bannerEl = document.getElementById('host-stage-banner');
-
-      if (currentStageIndex < STAGES.length) {
-        stageTextEl.textContent = STAGES[currentStageIndex].bannerText;
-        bannerEl.className = 'rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white';
-      } else {
-        stageTextEl.textContent = '🏆 PARTIE TERMINÉE — BRAVO AUX GAGNANTS !';
-        bannerEl.className = 'rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-emerald-700 to-teal-700 border-emerald-300 text-white';
-      }
-
-      renderWinnersBar('host-winners-bar', stageWinners);
-    }
-
-    function renderWinnersBar(elementId, winnersObj) {
-      const bar = document.getElementById(elementId);
-      bar.innerHTML = '';
-      const labels = [
-        { key: 'quine', label: 'Quine' },
-        { key: 'double_quine', label: 'Double Quine' },
-        { key: 'carton_plein', label: 'Carton Plein' }
-      ];
-
-      labels.forEach(item => {
-        if (winnersObj[item.key]) {
-          const pill = document.createElement('span');
-          pill.className = 'px-3 py-0.5 rounded-full bg-white/20 backdrop-blur text-white font-bold border border-white/30';
-          pill.textContent = `🏅 ${item.label} : ${winnersObj[item.key]}`;
-          bar.appendChild(pill);
-        }
-      });
-    }
-
-    function renderHostPlayers() {
-      const players = Object.values(connectedPlayers);
-      document.getElementById('host-player-count').textContent = players.length;
-      const list = document.getElementById('host-players-list');
-
-      if (players.length === 0) {
-        list.innerHTML = 'En attente de joueurs sur mobile...';
-        return;
-      }
-
-      list.innerHTML = '';
-      players.forEach(p => {
-        const tag = document.createElement('span');
-        tag.className = 'px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-slate-800 font-bold not-italic shadow-2xs';
-        tag.textContent = `👤 ${p.name} (${p.cards.length}c)`;
-        list.appendChild(tag);
-      });
-    }
-
-    function broadcastState() {
-      const payload = {
-        type: 'SYNC_STATE',
-        drawnNumbers,
-        currentStageIndex,
-        stageWinners
-      };
-      Object.values(connectedPlayers).forEach(p => p.conn.send(payload));
-    }
-
-    // ==========================================
-    // MODE JOUEUR (SMARTPHONE)
-    // ==========================================
-    function openPlayerScreen() {
-      document.getElementById('screen-home').classList.add('hidden');
-      document.getElementById('screen-player').classList.remove('hidden');
-      document.getElementById('player-room-label').textContent = roomCode;
-    }
-
-    function selectCardCount(count) {
-      selectedCardCount = count;
-      document.querySelectorAll('.card-opt').forEach(btn => {
-        btn.className = 'card-opt py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold cursor-pointer';
-      });
-      const active = document.getElementById(`card-opt-${count}`);
-      active.className = 'card-opt py-3 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold cursor-pointer';
-    }
-
-    function connectPlayerToHost() {
-      const nameInput = document.getElementById('player-name-input').value.trim();
-      const playerName = nameInput || `Joueur_${Math.floor(100 + Math.random() * 900)}`;
-      const statusEl = document.getElementById('player-connect-status');
-      const btn = document.getElementById('btn-join-game');
-
-      btn.disabled = true;
-      statusEl.textContent = 'Connexion à la salle en cours...';
-
-      // Générer les cartons du joueur
-      myCards = [];
-      for (let i = 0; i < selectedCardCount; i++) {
-        myCards.push(generateFrenchCarton(i));
-      }
-
-      peer = new Peer();
-      peer.on('open', () => {
-        hostConnection = peer.connect(`loto-mfr-${roomCode}`, { reliable: true });
-
-        hostConnection.on('open', () => {
-          hostConnection.send({
-            type: 'JOIN',
-            name: playerName,
-            cards: myCards.map(c => ({ id: c.id, grid: c.grid }))
-          });
-
-          document.getElementById('player-setup').classList.add('hidden');
-          document.getElementById('player-game').classList.remove('hidden');
-          renderPlayerCards();
-          updatePlayerStageUI();
-        });
-
-        hostConnection.on('data', (data) => handlePlayerMessage(data));
-
-        hostConnection.on('close', () => {
-          const badge = document.getElementById('player-conn-badge');
-          badge.textContent = 'Déconnecté';
-          badge.className = 'px-2.5 py-1 rounded-full bg-red-100 text-red-800 text-xs font-bold';
-        });
-      });
-
-      peer.on('error', () => {
-        btn.disabled = false;
-        statusEl.textContent = 'Impossible de trouver la salle. Vérifiez le code sur l’écran principal.';
-      });
-    }
-
-    function handlePlayerMessage(data) {
-      if (data.type === 'SYNC_STATE') {
-        playerDrawnNumbers = data.drawnNumbers || [];
-        playerStageIndex = data.currentStageIndex ?? 0;
-        playerWinners = data.stageWinners || playerWinners;
-
-        if (playerDrawnNumbers.length > 0) {
-          const last = playerDrawnNumbers[playerDrawnNumbers.length - 1];
-          document.getElementById('player-last-ball').textContent = last;
-          document.getElementById('player-ball-info').textContent = BALL_NICKNAMES[last] || `Numéro ${last} sorti`;
-        } else {
-          document.getElementById('player-last-ball').textContent = '--';
-          document.getElementById('player-ball-info').textContent = 'En attente du tirage...';
+        function getTopicBase() {
+            return `grand-loto-fr-salle-des-fetes/${state.roomCode}`;
         }
 
-        document.getElementById('player-drawn-count').textContent = playerDrawnNumbers.length;
-        updatePlayerStageUI();
-      }
-
-      if (data.type === 'STAGE_WON') {
-        playerStageIndex = data.currentStageIndex;
-        playerWinners = data.stageWinners;
-        updatePlayerStageUI();
-        document.getElementById('player-claim-feedback').textContent = '';
-        showWinModal(data.winTitle, data.winnerName, playerStageIndex);
-      }
-
-      if (data.type === 'CLAIM_RESULT') {
-        const fb = document.getElementById('player-claim-feedback');
-        if (!data.valid) {
-          fb.textContent = `❌ ${data.reason}`;
-          fb.className = 'text-center text-xs font-bold mt-1.5 min-h-[16px] text-red-700';
-        }
-      }
-
-      if (data.type === 'RESET_GAME') {
-        playerDrawnNumbers = [];
-        playerStageIndex = 0;
-        playerWinners = { quine: null, double_quine: null, carton_plein: null };
-        myCards.forEach(c => c.marked.clear());
-        renderPlayerCards();
-        updatePlayerStageUI();
-        document.getElementById('player-last-ball').textContent = '--';
-        document.getElementById('player-drawn-count').textContent = '0';
-        document.getElementById('player-ball-info').textContent = 'Nouvelle partie !';
-        document.getElementById('player-claim-feedback').textContent = '';
-      }
-    }
-
-    function updatePlayerStageUI() {
-      const stageTextEl = document.getElementById('player-stage-text');
-      const claimBtn = document.getElementById('btn-claim-stage');
-
-      if (playerStageIndex < STAGES.length) {
-        const current = STAGES[playerStageIndex];
-        stageTextEl.textContent = current.bannerText;
-        claimBtn.textContent = current.claimLabel;
-        claimBtn.disabled = false;
-        claimBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-      } else {
-        stageTextEl.textContent = '🏆 PARTIE TERMINÉE !';
-        claimBtn.textContent = 'Partie terminée';
-        claimBtn.disabled = true;
-        claimBtn.classList.add('opacity-50', 'cursor-not-allowed');
-      }
-
-      renderWinnersBar('player-winners-bar', playerWinners);
-    }
-
-    function renderPlayerCards() {
-      const container = document.getElementById('player-cards-container');
-      container.innerHTML = '';
-
-      myCards.forEach((card, cardIdx) => {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'bg-white rounded-2xl border-2 border-amber-200 p-3 shadow-sm';
-
-        const header = document.createElement('div');
-        header.className = 'flex items-center justify-between mb-2 px-1';
-        header.innerHTML = `
-          <span class="font-display font-bold text-red-800 text-sm">Carton n°${card.id}</span>
-          <span class="text-[11px] font-semibold text-slate-500">Touchez un numéro pour poser un jeton</span>
-        `;
-        wrapper.appendChild(header);
-
-        const gridEl = document.createElement('div');
-        gridEl.className = 'carton-grid';
-
-        for (let r = 0; r < 3; r++) {
-          for (let c = 0; c < 9; c++) {
-            const val = card.grid[r][c];
-            const cell = document.createElement('div');
-
-            if (val === null) {
-              cell.className = 'carton-cell empty';
-            } else {
-              cell.className = 'carton-cell number text-base sm:text-lg';
-              cell.textContent = val;
-
-              if (card.marked.has(val)) {
-                const jeton = document.createElement('div');
-                jeton.className = 'jeton';
-                cell.appendChild(jeton);
-              }
-
-              cell.onclick = () => {
-                if (card.marked.has(val)) {
-                  card.marked.delete(val);
-                } else {
-                  card.marked.add(val);
-                }
-                renderPlayerCards();
-              };
+        function initRealtimeNetwork() {
+            // 1. Canal local entre onglets du même navigateur (toujours actif instantanément)
+            if ('BroadcastChannel' in window) {
+                localChannel = new BroadcastChannel(`loto_room_${state.roomCode}`);
+                localChannel.onmessage = (e) => handleIncomingMessage(e.data);
             }
-            gridEl.appendChild(cell);
-          }
+
+            // 2. Connexion Broker MQTT Public Sécurisé (HiveMQ WSS) pour les smartphones externes
+            updateConnectionStatus('connecting', 'Connexion temps réel...');
+            try {
+                mqttClient = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
+                    clientId: 'loto_' + state.clientId,
+                    clean: true,
+                    connectTimeout: 8000,
+                    reconnectPeriod: 3000
+                });
+
+                mqttClient.on('connect', () => {
+                    updateConnectionStatus('connected', `Salle ${state.roomCode} connectée en direct`);
+                    mqttClient.subscribe(`${getTopicBase()}/#`);
+
+                    if (state.isHost) {
+                        // L'hôte publie l'état actuel de la partie (retained) pour tout joueur qui rejoint
+                        broadcastGameState();
+                    } else if (state.playerName) {
+                        announcePlayerPresence();
+                        sendNetworkMessage('request_state', { from: state.clientId });
+                    }
+                });
+
+                mqttClient.on('message', (topic, payload) => {
+                    try {
+                        const data = JSON.parse(payload.toString());
+                        handleIncomingMessage(data);
+                    } catch (err) {}
+                });
+
+                mqttClient.on('offline', () => {
+                    updateConnectionStatus('connecting', 'Reconnexion en cours...');
+                });
+            } catch (e) {
+                updateConnectionStatus('error', 'Mode local uniquement');
+            }
+
+            // Battement de cœur de présence joueur toutes les 12 secondes
+            setInterval(() => {
+                if (!state.isHost && state.playerName) {
+                    announcePlayerPresence();
+                }
+                if (state.isHost) {
+                    cleanupInactivePlayers();
+                }
+            }, 12000);
         }
 
-        wrapper.appendChild(gridEl);
-        container.appendChild(wrapper);
-      });
-    }
+        function updateConnectionStatus(status, text) {
+            const dot = document.getElementById('conn-dot');
+            const label = document.getElementById('conn-status');
+            label.textContent = text;
+            if (status === 'connected') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm';
+            } else if (status === 'connecting') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 animate-ping';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-red-400';
+            }
+        }
 
-    function claimCurrentStage() {
-      if (!hostConnection || playerStageIndex >= STAGES.length) return;
-      const activeStage = STAGES[playerStageIndex];
+        function sendNetworkMessage(type, payload = {}, retain = false) {
+            const msg = {
+                type,
+                senderId: state.clientId,
+                roomCode: state.roomCode,
+                timestamp: Date.now(),
+                ...payload
+            };
+            if (localChannel) {
+                localChannel.postMessage(msg);
+            }
+            if (mqttClient && mqttClient.connected) {
+                const subtopic = type === 'state_sync' ? 'state' : 'events';
+                mqttClient.publish(`${getTopicBase()}/${subtopic}`, JSON.stringify(msg), { qos: 0, retain });
+            }
+        }
 
-      const fb = document.getElementById('player-claim-feedback');
-      fb.textContent = 'Vérification auprès de l’animateur...';
-      fb.className = 'text-center text-xs font-bold mt-1.5 min-h-[16px] text-amber-800';
+        function broadcastGameState() {
+            if (!state.isHost) return;
+            sendNetworkMessage('state_sync', {
+                drawnNumbers: state.drawnNumbers
+            }, true);
+        }
 
-      hostConnection.send({
-        type: 'CLAIM_STAGE',
-        stageId: activeStage.id,
-        playerName: document.getElementById('player-name-input').value.trim() || 'Joueur',
-        cards: myCards.map(c => ({ id: c.id, grid: c.grid }))
-      });
-    }
+        function announcePlayerPresence() {
+            if (!state.playerName) return;
+            sendNetworkMessage('player_join', {
+                playerId: state.clientId,
+                playerName: state.playerName
+            });
+        }
 
-    // ==========================================
-    // MODALE DE VICTOIRE & CONFETTIS
-    // ==========================================
-    function showWinModal(winTitle, winnerName, nextStageIndex) {
-      document.getElementById('win-modal-badge').textContent = winTitle;
-      document.getElementById('win-modal-title').textContent = `Bravo ${winnerName} !`;
-      document.getElementById('win-modal-desc').textContent =
-        `${winnerName} remporte ce palier ! Plus personne ne peut réclamer ce lot.`;
+        function handleIncomingMessage(msg) {
+            if (!msg || msg.roomCode !== state.roomCode) return;
 
-      const nextBox = document.getElementById('win-modal-next');
-      if (nextStageIndex < STAGES.length) {
-        nextBox.textContent = `➡️ Suite du jeu : ${STAGES[nextStageIndex].bannerText}`;
-      } else {
-        nextBox.textContent = '🏆 Tous les paliers de cette partie ont été remportés !';
-      }
+            // Synchronisation des numéros tirés (reçue par les joueurs)
+            if (msg.type === 'state_sync' && !state.isHost) {
+                const prevLen = state.drawnNumbers.length;
+                state.drawnNumbers = Array.isArray(msg.drawnNumbers) ? msg.drawnNumbers : [];
+                const drawnSet = new Set(state.drawnNumbers);
+                state.availableNumbers = Array.from({ length: 90 }, (_, i) => i + 1).filter(n => !drawnSet.has(n));
 
-      document.getElementById('win-modal').classList.remove('hidden');
+                if (state.drawnNumbers.length > prevLen) {
+                    const newest = state.drawnNumbers[state.drawnNumbers.length - 1];
+                    playSound('draw');
+                    showToast(`Nouveau numéro : ${newest} — « ${LOTO_NICKNAMES[newest]} »`, 'info');
+                }
+                updateUI();
+            }
 
-      if (typeof confetti === 'function') {
-        confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
-      }
-    }
+            // Un joueur demande l'état actuel
+            if (msg.type === 'request_state' && state.isHost) {
+                broadcastGameState();
+            }
 
-    function closeWinModal() {
-      document.getElementById('win-modal').classList.add('hidden');
-    }
-  </script>
+            // Un joueur rejoint la salle
+            if (msg.type === 'player_join' && state.isHost) {
+                const isNew = !state.players[msg.playerId];
+                state.players[msg.playerId] = {
+                    name: msg.playerName,
+                    lastSeen: Date.now()
+                };
+                renderConnectedPlayers();
+                if (isNew) {
+                    showToast(`📱 ${msg.playerName} a rejoint la partie !`, 'success');
+                }
+            }
+
+            // Un joueur annonce QUINE, DOUBLE QUINE ou CARTON PLEIN
+            if (msg.type === 'prize_claim' && state.isHost) {
+                stopAutoDraw();
+                playSound('win');
+                const labelMap = {
+                    quine: 'QUINE (1 Ligne) !',
+                    doubleQuine: 'DOUBLE QUINE (2 Lignes) !',
+                    cartonPlein: 'CARTON PLEIN !'
+                };
+                const banner = document.getElementById('animator-claim-banner');
+                const textEl = document.getElementById('animator-claim-text');
+                textEl.textContent = `${msg.playerName} annonce ${labelMap[msg.prizeType] || 'QUINE !'}`;
+                banner.classList.remove('hidden');
+
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 90, spread: 70, origin: { y: 0.4 } });
+                }
+            }
+        }
+
+        function cleanupInactivePlayers() {
+            const now = Date.now();
+            let changed = false;
+            for (const id in state.players) {
+                if (now - state.players[id].lastSeen > 45000) {
+                    delete state.players[id];
+                    changed = true;
+                }
+            }
+            if (changed) renderConnectedPlayers();
+        }
+
+        function renderConnectedPlayers() {
+            const countEl = document.getElementById('connected-players-count');
+            const listEl = document.getElementById('connected-players-list');
+            const names = Object.values(state.players).map(p => p.name);
+
+            countEl.textContent = names.length;
+            if (names.length === 0) {
+                listEl.innerHTML = '<span class="text-slate-400 italic">En attente de joueurs sur mobile...</span>';
+            } else {
+                listEl.innerHTML = names.map(name =>
+                    `<span class="bg-white border border-amber-300 text-amber-950 font-semibold px-2.5 py-0.5 rounded-full shadow-xs">📱 ${escapeHtml(name)}</span>`
+                ).join('');
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        /**
+         * GÉNÉRATION DU CODE DE SALLE ET DU QR CODE
+         */
+        function generateRoomCode() {
+            const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += letters.charAt(Math.floor(Math.random() * letters.length));
+            }
+            return code;
+        }
+
+        function getJoinUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', state.roomCode);
+            return url.toString();
+        }
+
+        function renderQRCode() {
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = '';
+            const joinUrl = getJoinUrl();
+            document.getElementById('display-room-code').textContent = state.roomCode;
+
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: joinUrl,
+                    width: 112,
+                    height: 112,
+                    colorDark: "#7f1d1d",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+        }
+
+        function copyInviteLink() {
+            const link = getJoinUrl();
+            const tempInput = document.createElement('input');
+            tempInput.value = link;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast("Lien d'invitation copié ! Partagez-le aux joueurs.", "success");
+        }
+
+        /**
+         * AUDIO (Tone.js)
+         */
+        let synth = null;
+        function playSound(type) {
+            if (!state.soundEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                        synth.volume.value = -8;
+                    }
+                    const now = Tone.now();
+                    if (type === 'draw') {
+                        synth.triggerAttackRelease("C5", "16n", now);
+                        synth.triggerAttackRelease("G5", "8n", now + 0.08);
+                    } else if (type === 'mark') {
+                        synth.triggerAttackRelease("E5", "32n", now);
+                    } else if (type === 'win') {
+                        synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+                        synth.triggerAttackRelease(["D5", "F#5", "A5"], "8n", now + 0.15);
+                        synth.triggerAttackRelease(["G5", "B5", "D6"], "4n", now + 0.30);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('sound-icon').textContent = state.soundEnabled ? '🔊' : '🔇';
+        }
+
+        /**
+         * INITIALISATION AU CHARGEMENT
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const roomParam = params.get('room');
+
+            initPool();
+            renderMasterBoard();
+            generatePlayerCards(state.cardCount);
+
+            if (roomParam && roomParam.trim().length >= 3) {
+                // Ouverture depuis un téléphone en scannant le QR Code
+                state.roomCode = roomParam.trim().toUpperCase();
+                state.isHost = false;
+                switchMode('joueur');
+                document.getElementById('modal-room-badge').textContent = `Salle #${state.roomCode}`;
+                document.getElementById('joueur-room-label').textContent = `#${state.roomCode}`;
+
+                const savedName = localStorage.getItem('loto_player_name');
+                if (savedName) {
+                    document.getElementById('input-player-name').value = savedName;
+                }
+                const nameModal = document.getElementById('player-name-modal');
+                nameModal.classList.remove('hidden');
+                nameModal.classList.add('flex');
+            } else {
+                // Ouverture sur l'écran principal (Animateur)
+                state.roomCode = generateRoomCode();
+                state.isHost = true;
+                renderQRCode();
+                document.getElementById('joueur-room-label').textContent = `#${state.roomCode}`;
+            }
+
+            initRealtimeNetwork();
+            updateUI();
+        });
+
+        function submitPlayerName(event) {
+            event.preventDefault();
+            const input = document.getElementById('input-player-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            state.playerName = name;
+            localStorage.setItem('loto_player_name', name);
+            document.getElementById('joueur-name-badge').textContent = `Joueur : ${name}`;
+
+            const modal = document.getElementById('player-name-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            announcePlayerPresence();
+            sendNetworkMessage('request_state', { from: state.clientId });
+            showToast(`Bienvenue ${name} ! Vos cartons sont prêts.`, 'success');
+        }
+
+        function promptJoinDifferentRoom() {
+            const modal = document.getElementById('player-name-modal');
+            document.getElementById('modal-room-badge').textContent = `Salle actuelle #${state.roomCode}`;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function initPool() {
+            state.drawnNumbers = [];
+            state.availableNumbers = Array.from({ length: 90 }, (_, i) => i + 1);
+            stopAutoDraw();
+        }
+
+        function switchMode(newMode) {
+            state.mode = newMode;
+            const tabAnim = document.getElementById('tab-animateur');
+            const tabJoueur = document.getElementById('tab-joueur');
+            const viewAnim = document.getElementById('view-animateur');
+            const viewJoueur = document.getElementById('view-joueur');
+
+            if (newMode === 'animateur') {
+                tabAnim.className = "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 bg-white text-red-800 shadow-md";
+                tabJoueur.className = "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 text-amber-100 hover:text-white";
+                viewAnim.classList.remove('hidden');
+                viewJoueur.classList.add('hidden');
+                renderQRCode();
+            } else {
+                tabJoueur.className = "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 bg-white text-red-800 shadow-md";
+                tabAnim.className = "px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl font-festive font-semibold text-xs sm:text-base transition-all flex items-center gap-1.5 text-amber-100 hover:text-white";
+                viewJoueur.classList.remove('hidden');
+                viewAnim.classList.add('hidden');
+                renderPlayerCards();
+            }
+        }
+
+        /**
+         * MODE ANIMATEUR : TIRAGE AU SORT
+         */
+        function drawNextNumber() {
+            if (state.availableNumbers.length === 0) {
+                stopAutoDraw();
+                showToast("Toutes les 90 boules ont été tirées !", "warning");
+                return;
+            }
+
+            const cage = document.getElementById('boulier-cage');
+            cage.classList.add('boulier-spinning');
+            setTimeout(() => cage.classList.remove('boulier-spinning'), 650);
+
+            const randomIndex = Math.floor(Math.random() * state.availableNumbers.length);
+            const drawn = state.availableNumbers.splice(randomIndex, 1)[0];
+            state.drawnNumbers.push(drawn);
+
+            playSound('draw');
+            if (document.getElementById('toggle-voice').checked) {
+                speakNumber(drawn);
+            }
+
+            // Diffuser instantanément aux téléphones connectés
+            broadcastGameState();
+            updateUI();
+        }
+
+        function speakNumber(num) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const text = state.showNicknames ? `Le ${num}. ${LOTO_NICKNAMES[num]}` : `Le ${num}`;
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'fr-FR';
+                utterance.rate = 0.95;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function toggleAutoDraw() {
+            if (state.isAutoDrawing) {
+                stopAutoDraw();
+            } else {
+                if (state.availableNumbers.length === 0) return;
+                state.isAutoDrawing = true;
+                updateAutoButtonUI();
+                if (state.drawnNumbers.length === 0) drawNextNumber();
+                state.autoIntervalId = setInterval(() => {
+                    if (state.availableNumbers.length === 0) stopAutoDraw();
+                    else drawNextNumber();
+                }, state.autoSpeedSeconds * 1000);
+            }
+        }
+
+        function stopAutoDraw() {
+            state.isAutoDrawing = false;
+            if (state.autoIntervalId) {
+                clearInterval(state.autoIntervalId);
+                state.autoIntervalId = null;
+            }
+            updateAutoButtonUI();
+        }
+
+        function updateAutoSpeed() {
+            state.autoSpeedSeconds = parseInt(document.getElementById('auto-speed').value, 10);
+            if (state.isAutoDrawing) {
+                clearInterval(state.autoIntervalId);
+                state.autoIntervalId = setInterval(() => {
+                    if (state.availableNumbers.length === 0) stopAutoDraw();
+                    else drawNextNumber();
+                }, state.autoSpeedSeconds * 1000);
+            }
+        }
+
+        function updateAutoButtonUI() {
+            const btn = document.getElementById('btn-auto');
+            const icon = document.getElementById('auto-icon');
+            const label = document.getElementById('auto-label');
+            if (state.isAutoDrawing) {
+                btn.className = "flex-1 py-2.5 px-3 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-600 text-white shadow transition flex items-center justify-center gap-1.5 animate-pulse";
+                icon.textContent = "⏸️";
+                label.textContent = "Pause";
+            } else {
+                btn.className = "flex-1 py-2.5 px-3 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow transition flex items-center justify-center gap-1.5";
+                icon.textContent = "▶️";
+                label.textContent = "Tirage Auto";
+            }
+        }
+
+        function toggleNicknameDisplay() {
+            state.showNicknames = document.getElementById('toggle-nicknames').checked;
+            document.getElementById('nickname-box').classList.toggle('hidden', !state.showNicknames);
+        }
+
+        function renderMasterBoard() {
+            const board = document.getElementById('master-board');
+            board.innerHTML = '';
+            const lastDrawn = state.drawnNumbers.length > 0 ? state.drawnNumbers[state.drawnNumbers.length - 1] : null;
+            const drawnSet = new Set(state.drawnNumbers);
+
+            for (let num = 1; num <= 90; num++) {
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.textContent = num;
+                cell.onclick = () => toggleManualNumberOnBoard(num);
+
+                let cls = "aspect-square rounded-xl font-festive font-bold text-xs sm:text-base md:text-lg flex items-center justify-center transition-all select-none ";
+                if (num === lastDrawn) {
+                    cls += "bg-amber-400 text-red-950 ring-2 sm:ring-4 ring-red-600 scale-105 shadow-md z-10";
+                } else if (drawnSet.has(num)) {
+                    cls += "bg-red-600 text-white shadow-sm";
+                } else {
+                    cls += "bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-900 border border-slate-200/80";
+                }
+                cell.className = cls;
+                board.appendChild(cell);
+            }
+        }
+
+        function toggleManualNumberOnBoard(num) {
+            const idx = state.drawnNumbers.indexOf(num);
+            if (idx === -1) {
+                state.availableNumbers = state.availableNumbers.filter(n => n !== num);
+                state.drawnNumbers.push(num);
+                playSound('draw');
+            } else {
+                state.drawnNumbers.splice(idx, 1);
+                state.availableNumbers.push(num);
+                state.availableNumbers.sort((a, b) => a - b);
+            }
+            broadcastGameState();
+            updateUI();
+        }
+
+        function confirmResetGame() {
+            openConfirmModal(
+                "Nouvelle partie",
+                "Remettre les 90 boules dans le boulier pour tous les joueurs connectés ?",
+                () => {
+                    initPool();
+                    state.cards.forEach(c => {
+                        c.marked = Array.from({ length: 3 }, () => Array(9).fill(false));
+                    });
+                    dismissClaimBanner();
+                    broadcastGameState();
+                    updateUI();
+                    showToast("Nouvelle partie lancée !", "success");
+                }
+            );
+        }
+
+        function validateClaimByAnimator() {
+            dismissClaimBanner();
+            playSound('win');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 140, spread: 85, origin: { y: 0.5 } });
+            }
+            showToast("Annonce validée par l'animateur !", "success");
+        }
+
+        function dismissClaimBanner() {
+            document.getElementById('animator-claim-banner').classList.add('hidden');
+        }
+
+        /**
+         * MODE JOUEUR : GÉNÉRATEUR DE CARTONS OFFICIELS FRANÇAIS (3x9, 15 NUMÉROS)
+         */
+        function generateAuthenticFrenchCard(cardIndex, excludedPoolsByCol = null) {
+            let valid = false;
+            let grid = null;
+
+            while (!valid) {
+                const colCounts = Array(9).fill(1);
+                let remaining = 6;
+                while (remaining > 0) {
+                    const c = Math.floor(Math.random() * 9);
+                    if (colCounts[c] < 3) {
+                        colCounts[c]++;
+                        remaining--;
+                    }
+                }
+
+                const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
+                const rowCounts = [0, 0, 0];
+                const colsOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a, b) => colCounts[b] - colCounts[a] || (Math.random() - 0.5));
+
+                for (const col of colsOrder) {
+                    const count = colCounts[col];
+                    if (count === 3) {
+                        for (let r = 0; r < 3; r++) {
+                            layout[r][col] = true;
+                            rowCounts[r]++;
+                        }
+                    } else if (count === 2) {
+                        const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b] || (Math.random() - 0.5));
+                        layout[rows[0]][col] = true;
+                        layout[rows[1]][col] = true;
+                        rowCounts[rows[0]]++;
+                        rowCounts[rows[1]]++;
+                    } else {
+                        const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b] || (Math.random() - 0.5));
+                        layout[rows[0]][col] = true;
+                        rowCounts[rows[0]]++;
+                    }
+                }
+
+                if (rowCounts[0] === 5 && rowCounts[1] === 5 && rowCounts[2] === 5) {
+                    valid = true;
+                    grid = Array.from({ length: 3 }, () => Array(9).fill(null));
+
+                    for (let col = 0; col < 9; col++) {
+                        const min = col === 0 ? 1 : col * 10;
+                        const max = col === 8 ? 90 : col * 10 + 9;
+                        let pool = [];
+                        for (let n = min; n <= max; n++) {
+                            if (!excludedPoolsByCol || !excludedPoolsByCol[col].has(n)) pool.push(n);
+                        }
+                        if (pool.length < colCounts[col]) {
+                            pool = [];
+                            for (let n = min; n <= max; n++) pool.push(n);
+                        }
+                        for (let i = pool.length - 1; i > 0; i--) {
+                            const j = Math.floor(Math.random() * (i + 1));
+                            [pool[i], pool[j]] = [pool[j], pool[i]];
+                        }
+                        const chosen = pool.slice(0, colCounts[col]).sort((a, b) => a - b);
+                        let idx = 0;
+                        for (let r = 0; r < 3; r++) {
+                            if (layout[r][col]) grid[r][col] = chosen[idx++];
+                        }
+                    }
+                }
+            }
+
+            return {
+                id: cardIndex + 1,
+                serial: `FR-${Math.floor(100000 + Math.random() * 900000)}`,
+                theme: CARD_THEMES[cardIndex % CARD_THEMES.length],
+                grid,
+                marked: Array.from({ length: 3 }, () => Array(9).fill(false))
+            };
+        }
+
+        function generatePlayerCards(count) {
+            state.cards = [];
+            const usedByCol = Array.from({ length: 9 }, () => new Set());
+            for (let i = 0; i < count; i++) {
+                const card = generateAuthenticFrenchCard(i, count === 6 ? usedByCol : null);
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (card.grid[r][c] !== null) usedByCol[c].add(card.grid[r][c]);
+                    }
+                }
+                state.cards.push(card);
+            }
+            renderPlayerCards();
+        }
+
+        function changeCardCount() {
+            state.cardCount = parseInt(document.getElementById('card-count-select').value, 10);
+            generatePlayerCards(state.cardCount);
+        }
+
+        function confirmRegenerateCards() {
+            openConfirmModal(
+                "Nouveaux cartons",
+                "Remplacer vos cartons actuels par de nouvelles grilles aléatoires ?",
+                () => {
+                    generatePlayerCards(state.cardCount);
+                    showToast("Nouveaux cartons distribués !", "success");
+                }
+            );
+        }
+
+        function toggleVisualHelp() {
+            state.visualHelp = document.getElementById('toggle-visual-help').checked;
+            renderPlayerCards();
+        }
+
+        function toggleCellMark(cardIndex, row, col) {
+            const card = state.cards[cardIndex];
+            if (card.grid[row][col] === null) return;
+            card.marked[row][col] = !card.marked[row][col];
+            if (card.marked[row][col]) playSound('mark');
+            renderPlayerCards();
+        }
+
+        /**
+         * VÉRIFICATION OFFICIELLE DES ANNONCES (QUINE / DOUBLE QUINE / CARTON PLEIN)
+         */
+        function claimPrize(prizeType) {
+            const drawnSet = new Set(state.drawnNumbers);
+            let isValidClaim = false;
+            let winningCardId = null;
+
+            for (const card of state.cards) {
+                let validCompletedLines = 0;
+
+                for (let r = 0; r < 3; r++) {
+                    let lineNums = [];
+                    let lineMarked = 0;
+                    for (let c = 0; c < 9; c++) {
+                        const val = card.grid[r][c];
+                        if (val !== null) {
+                            lineNums.push(val);
+                            if (card.marked[r][c]) lineMarked++;
+                        }
+                    }
+                    // La ligne doit avoir ses 5 numéros cochés ET chacun doit être réellement sorti
+                    if (lineMarked === 5 && lineNums.every(n => drawnSet.has(n))) {
+                        validCompletedLines++;
+                    }
+                }
+
+                if (prizeType === 'quine' && validCompletedLines >= 1) {
+                    isValidClaim = true;
+                    winningCardId = card.id;
+                    break;
+                }
+                if (prizeType === 'doubleQuine' && validCompletedLines >= 2) {
+                    isValidClaim = true;
+                    winningCardId = card.id;
+                    break;
+                }
+                if (prizeType === 'cartonPlein' && validCompletedLines === 3) {
+                    isValidClaim = true;
+                    winningCardId = card.id;
+                    break;
+                }
+            }
+
+            if (!isValidClaim) {
+                showToast("😅 Fausse quine ! Vérifiez que tous les numéros de votre ligne sont cochés et bien sortis au tirage.", "warning");
+                return;
+            }
+
+            // Annonce valide -> Envoi immédiat à l'animateur + Célébration
+            const nameToSend = state.playerName || "Un joueur";
+            sendNetworkMessage('prize_claim', {
+                playerName: nameToSend,
+                prizeType,
+                cardId: winningCardId
+            });
+
+            playSound('win');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+            }
+
+            const titles = {
+                quine: "QUINE VALIDÉE !",
+                doubleQuine: "DOUBLE QUINE VALIDÉE !",
+                cartonPlein: "CARTON PLEIN VALIDÉ !"
+            };
+            document.getElementById('win-title').textContent = titles[prizeType];
+            document.getElementById('win-subtitle').textContent = `Bravo ${nameToSend} ! Votre annonce sur le Carton #${winningCardId} a été transmise en direct à l'animateur !`;
+            const modal = document.getElementById('win-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeWinModal() {
+            const modal = document.getElementById('win-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderPlayerCards() {
+            const container = document.getElementById('cards-container');
+            container.innerHTML = '';
+            const drawnSet = new Set(state.drawnNumbers);
+
+            state.cards.forEach((card, cardIndex) => {
+                let markedTotal = 0;
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        if (card.grid[r][c] !== null && card.marked[r][c]) markedTotal++;
+                    }
+                }
+
+                const wrapper = document.createElement('div');
+                wrapper.className = `bg-white rounded-3xl shadow-lg border-4 ${card.theme.border} overflow-hidden`;
+
+                const header = document.createElement('div');
+                header.className = `${card.theme.headerBg} text-white px-4 py-2 flex items-center justify-between`;
+                header.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-festive font-bold text-base sm:text-lg">Carton #${card.id}</span>
+                        <span class="text-[10px] font-mono bg-black/20 px-2 py-0.5 rounded">${card.serial}</span>
+                    </div>
+                    <span class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">${markedTotal} / 15</span>
+                `;
+                wrapper.appendChild(header);
+
+                const gridEl = document.createElement('div');
+                gridEl.className = "carton-grid bg-white p-1.5 sm:p-2 gap-1 sm:gap-1.5";
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 9; c++) {
+                        const val = card.grid[r][c];
+                        const isMarked = card.marked[r][c];
+                        const cell = document.createElement('div');
+
+                        if (val === null) {
+                            cell.className = `aspect-square rounded-lg case-vide border ${card.theme.cellBorder}`;
+                        } else {
+                            const isDrawn = drawnSet.has(val);
+                            cell.onclick = () => toggleCellMark(cardIndex, r, c);
+                            cell.className = `aspect-square rounded-lg border-2 ${card.theme.cellBorder} flex items-center justify-center relative cursor-pointer select-none transition active:scale-95 ${state.visualHelp && isDrawn && !isMarked ? 'bg-amber-100 border-amber-400' : 'hover:bg-amber-50/50'}`;
+
+                            const numSpan = document.createElement('span');
+                            numSpan.textContent = val;
+                            numSpan.className = `font-festive font-bold text-lg sm:text-2xl md:text-3xl ${isMarked ? 'text-slate-400' : 'text-slate-800'}`;
+                            cell.appendChild(numSpan);
+
+                            if (isMarked) {
+                                const jeton = document.createElement('div');
+                                jeton.className = "jeton-loto w-4/5 h-4/5 rounded-full absolute flex items-center justify-center text-white font-festive font-bold text-sm sm:text-xl pointer-events-none";
+                                jeton.textContent = val;
+                                cell.appendChild(jeton);
+                            }
+                        }
+                        gridEl.appendChild(cell);
+                    }
+                }
+
+                wrapper.appendChild(gridEl);
+                container.appendChild(wrapper);
+            });
+        }
+
+        /**
+         * MISE À JOUR DE L'INTERFACE GLOBALE
+         */
+        function updateUI() {
+            const totalDrawn = state.drawnNumbers.length;
+            const lastNum = totalDrawn > 0 ? state.drawnNumbers[totalDrawn - 1] : null;
+
+            document.getElementById('drawn-count').textContent = totalDrawn;
+            document.getElementById('remaining-count').textContent = `${90 - totalDrawn} boule${90 - totalDrawn > 1 ? 's' : ''} restante${90 - totalDrawn > 1 ? 's' : ''}`;
+
+            const numEl = document.getElementById('current-number');
+            const ballEl = document.getElementById('current-ball');
+            const nickEl = document.getElementById('current-nickname');
+
+            if (lastNum !== null) {
+                numEl.textContent = lastNum;
+                nickEl.textContent = `« ${LOTO_NICKNAMES[lastNum]} »`;
+
+                ballEl.classList.remove('animate-pop-ball');
+                void ballEl.offsetWidth;
+                ballEl.classList.add('animate-pop-ball');
+
+                ballEl.classList.toggle('loto-ball-red', lastNum % 2 !== 0);
+                ballEl.classList.toggle('loto-ball-3d', lastNum % 2 === 0);
+
+                // Bandeau Joueur
+                document.getElementById('joueur-big-last').textContent = lastNum;
+                document.getElementById('joueur-last-nickname').textContent = `« ${LOTO_NICKNAMES[lastNum]} »`;
+            } else {
+                numEl.textContent = '--';
+                nickEl.textContent = 'Prêt pour le premier tirage !';
+                document.getElementById('joueur-big-last').textContent = '--';
+                document.getElementById('joueur-last-nickname').textContent = "En attente du tirage de l'animateur...";
+            }
+
+            // Historique Animateur (6 derniers)
+            const historyEl = document.getElementById('recent-history');
+            if (totalDrawn === 0) {
+                historyEl.innerHTML = '<span class="text-sm text-slate-400 italic">Aucun numéro tiré.</span>';
+            } else {
+                historyEl.innerHTML = '';
+                state.drawnNumbers.slice(-6).reverse().forEach((n, idx) => {
+                    const b = document.createElement('div');
+                    b.textContent = n;
+                    b.className = idx === 0
+                        ? "w-10 h-10 shrink-0 rounded-full bg-amber-400 text-red-950 ring-2 ring-red-600 font-festive font-bold text-base flex items-center justify-center shadow"
+                        : "w-9 h-9 shrink-0 rounded-full bg-red-700 text-white font-festive font-bold text-sm flex items-center justify-center shadow-sm opacity-90";
+                    historyEl.appendChild(b);
+                });
+            }
+
+            // Historique Joueur (5 derniers)
+            const joueurRecentEl = document.getElementById('joueur-recent-5');
+            if (totalDrawn === 0) {
+                joueurRecentEl.innerHTML = '<span class="text-xs text-amber-100/70 italic">Aucun tirage</span>';
+            } else {
+                joueurRecentEl.innerHTML = '';
+                state.drawnNumbers.slice(-5).reverse().forEach((n, idx) => {
+                    const b = document.createElement('div');
+                    b.textContent = n;
+                    b.className = idx === 0
+                        ? "w-9 h-9 rounded-full bg-amber-300 text-red-950 font-festive font-bold text-base flex items-center justify-center shadow border-2 border-white"
+                        : "w-8 h-8 rounded-full bg-red-950/70 text-amber-100 font-festive font-bold text-sm flex items-center justify-center border border-amber-300/40";
+                    joueurRecentEl.appendChild(b);
+                });
+            }
+
+            renderMasterBoard();
+            if (state.mode === 'joueur') renderPlayerCards();
+        }
+
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            state.confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal(confirmed) {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmed && typeof state.confirmCallback === 'function') state.confirmCallback();
+            state.confirmCallback = null;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-700 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-400'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-medium pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
 </body>
 </html>
