@@ -4,21 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grand Loto Français — Soirée Associative</title>
-    <!-- Chargement de Tailwind CSS pour la mise en page moderne et responsive -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chargement de Google Fonts (Fredoka pour le côté festif/convivial et Inter pour la lisibilité) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Chargement de Tone.js pour les effets sonores sans fichiers externes -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- Chargement de Canvas Confetti pour les célébrations (Quine, Double Quine, Carton Plein) -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <!-- Génération du QR Code -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
-        /* Polices personnalisées */
         body {
             font-family: 'Inter', sans-serif;
             background-color: #fdf8f3;
@@ -32,7 +26,6 @@
             font-family: 'Fredoka', sans-serif;
         }
 
-        /* Animation de rebond et rotation de la boule tirée */
         @keyframes popBall {
             0% { transform: scale(0.3) rotate(-180deg); opacity: 0; }
             60% { transform: scale(1.12) rotate(12deg); opacity: 1; }
@@ -44,7 +37,6 @@
             animation: popBall 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
-        /* Animation des boules qui brassent dans le boulier */
         @keyframes swirl1 {
             0%, 100% { transform: translate(0, 0) rotate(0deg); }
             25% { transform: translate(28px, -32px) rotate(90deg); }
@@ -67,7 +59,6 @@
         .boulier-spinning .mini-ball-4 { animation: swirl1 0.41s infinite reverse ease-in-out; }
         .boulier-spinning .mini-ball-5 { animation: swirl2 0.35s infinite reverse ease-in-out; }
 
-        /* Effet 3D réaliste pour la grosse boule de Loto */
         .loto-ball-3d {
             background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fef08a 18%, #f59e0b 65%, #b45309 100%);
             box-shadow:
@@ -84,7 +75,6 @@
                 0 15px 30px -5px rgba(185, 28, 28, 0.4);
         }
 
-        /* Jeton translucide posé sur le carton */
         .jeton-loto {
             background: radial-gradient(circle at 35% 35%, rgba(239, 68, 68, 0.88), rgba(185, 28, 28, 0.94));
             box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3), inset 0 2px 3px rgba(255, 255, 255, 0.5);
@@ -96,14 +86,12 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* Grille d'un carton de Loto français authentique */
         .carton-grid {
             display: grid;
             grid-template-columns: repeat(9, minmax(0, 1fr));
             grid-template-rows: repeat(3, minmax(0, 1fr));
         }
 
-        /* Motif hachuré léger pour les cases vides d'un carton traditionnel */
         .case-vide {
             background-color: #f1f5f9;
             background-image: repeating-linear-gradient(
@@ -115,7 +103,6 @@
             );
         }
 
-        /* Style personnalisé pour la barre de défilement */
         ::-webkit-scrollbar {
             width: 8px;
             height: 8px;
@@ -138,7 +125,6 @@
     <!-- EN-TÊTE CONVIVIAL SOIRÉE LOTO -->
     <header class="bg-gradient-to-r from-red-700 via-red-600 to-amber-600 text-white shadow-lg sticky top-0 z-40 border-b-4 border-amber-300">
         <div class="max-w-7xl mx-auto px-4 py-3 sm:py-4 flex flex-col md:flex-row items-center justify-between gap-3">
-            <!-- Logo & Titre -->
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-full bg-amber-300 text-red-800 flex items-center justify-center font-festive font-bold text-2xl shadow-md border-2 border-white transform -rotate-6">
                     90
@@ -152,9 +138,7 @@
                 </div>
             </div>
 
-            <!-- Navigation Onglets Modes + Options globales -->
             <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 w-full md:w-auto">
-                <!-- Sélecteur de Mode -->
                 <nav class="bg-red-900/50 p-1 rounded-2xl flex items-center border border-red-400/30 shadow-inner" role="tablist">
                     <button id="tab-animateur" onclick="switchMode('animateur')" role="tab" aria-selected="true"
                         class="px-4 py-2 rounded-xl font-festive font-semibold text-sm sm:text-base transition-all duration-200 flex items-center gap-2 bg-white text-red-700 shadow-md">
@@ -167,7 +151,6 @@
                     </button>
                 </nav>
 
-                <!-- Bouton Son (Muet / Actif) -->
                 <button id="btn-sound" onclick="toggleSound()" title="Activer/Couper les effets sonores"
                     class="p-2.5 rounded-xl bg-red-800/60 hover:bg-red-800 text-amber-200 hover:text-white border border-red-400/30 transition active:scale-95">
                     <span id="sound-icon" class="text-lg">🔊</span>
@@ -176,10 +159,9 @@
         </div>
     </header>
 
-    <!-- BANNIÈRE D'ALERTE / NOTIFICATION FESTIVE (Remplace alert()) -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- MODALE PSEUDO JOUEUR AU SCAN DU QR CODE -->
+    <!-- MODALE PSEUDO JOUEUR -->
     <div id="join-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border-4 border-amber-300">
             <div class="flex items-center justify-between gap-2 mb-3">
@@ -189,31 +171,33 @@
                 <button type="button" onclick="closeJoinModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 cursor-pointer" aria-label="Fermer">✕</button>
             </div>
             <h3 class="font-festive text-2xl font-bold text-slate-900 mb-1">Choisissez votre pseudo</h3>
-            <p class="text-sm text-slate-500 mb-5">Entrez votre surnom pour rejoindre la partie et recevoir vos cartons.</p>
+            <p class="text-sm text-slate-500 mb-5">Entrez votre pseudo puis cliquez sur « Rejoindre la partie » pour ouvrir vos cartons.</p>
 
-            <form onsubmit="submitPlayerJoin(event)" class="space-y-4">
+            <div class="space-y-4">
                 <div>
                     <label for="player-pseudo-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                         Votre pseudo
                     </label>
-                    <input type="text" id="player-pseudo-input" maxlength="24" required placeholder="Ex. : MamieJeanne, Léo40..."
+                    <input type="text" id="player-pseudo-input" maxlength="24" placeholder="Ex. : MamieJeanne, Léo40..."
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();submitPlayerJoin();}"
                         class="w-full px-4 py-3 rounded-2xl border-2 border-amber-200 focus:border-red-500 focus:outline-none text-slate-800 font-semibold text-base bg-amber-50/40">
+                    <p id="join-error-msg" class="hidden text-xs font-semibold text-red-600 mt-1.5">Merci d'entrer un pseudo avant de rejoindre.</p>
                 </div>
                 <div class="flex justify-end gap-2.5 pt-1">
                     <button type="button" onclick="closeJoinModal()"
                         class="px-4 py-2.5 rounded-xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
-                        Plus tard
+                        Annuler
                     </button>
-                    <button type="submit"
+                    <button type="button" id="btn-confirm-join" onclick="submitPlayerJoin()"
                         class="flex-1 py-2.5 px-5 rounded-xl font-festive font-bold text-base text-white bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-700 hover:to-amber-600 shadow-md transition cursor-pointer active:scale-95">
                         Rejoindre la partie 🎟️
                     </button>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
 
-    <!-- MODALE DE CONFIRMATION PERSONNALISÉE (Remplace confirm()) -->
+    <!-- MODALE DE CONFIRMATION PERSONNALISÉE -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-200 transform transition-all">
             <div class="flex items-center gap-3 mb-3">
@@ -232,7 +216,7 @@
         </div>
     </div>
 
-    <!-- MODALE DE CÉLÉBRATION QUINE / DOUBLE QUINE / CARTON PLEIN -->
+    <!-- MODALE DE CÉLÉBRATION -->
     <div id="win-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-gradient-to-b from-amber-50 to-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border-4 border-amber-400 text-center relative overflow-hidden">
             <div class="text-6xl mb-3 animate-bounce" id="win-emoji">🏆</div>
@@ -275,9 +259,9 @@
                             class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-1 rounded-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95">
                             <span>📋</span> Copier le lien
                         </button>
-                        <button type="button" onclick="openJoinModal()"
-                            class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold px-3 py-1 rounded-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95">
-                            <span>✏️</span> <span id="btn-pseudo-label">Définir mon pseudo</span>
+                        <button type="button" id="btn-open-join-modal" onclick="openJoinModal()"
+                            class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-3 py-1 rounded-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95 shadow-xs">
+                            <span>👤</span> <span id="btn-pseudo-label">Rejoindre la partie</span>
                         </button>
                     </div>
                 </div>
@@ -297,13 +281,9 @@
             </div>
         </div>
 
-        <!-- ===================================================================== -->
-        <!-- VUE 1 : MODE ANIMATEUR (TIRAGE AU SORT)                               -->
-        <!-- ===================================================================== -->
+        <!-- VUE 1 : MODE ANIMATEUR -->
         <section id="view-animateur" class="space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-                <!-- COLONNE GAUCHE (5 cols) : BOULIER ANIMÉ, DERNIER NUMÉRO & CONTRÔLES -->
                 <div class="lg:col-span-5 space-y-6">
                     <div class="bg-white rounded-3xl shadow-xl border-2 border-amber-200/80 p-5 sm:p-6 relative overflow-hidden">
                         <div class="flex justify-between items-center mb-4">
@@ -317,7 +297,6 @@
                         </div>
 
                         <div class="flex flex-col sm:flex-row lg:flex-col items-center justify-around gap-6 py-3">
-                            <!-- Boulier Sphérique Animé -->
                             <div class="relative flex flex-col items-center">
                                 <div id="boulier-cage" class="w-36 h-36 sm:w-40 sm:h-40 rounded-full border-4 border-amber-400 bg-gradient-to-b from-sky-50/90 to-amber-100/70 shadow-inner relative overflow-hidden flex items-center justify-center">
                                     <div class="absolute top-2 left-4 w-12 h-6 bg-white/60 rounded-full transform -rotate-25 pointer-events-none"></div>
@@ -331,7 +310,6 @@
                                 <div class="w-28 h-3 bg-gradient-to-r from-amber-700 via-amber-500 to-amber-700 rounded-b-xl -mt-1 shadow"></div>
                             </div>
 
-                            <!-- Affichage en grand du dernier numéro tiré -->
                             <div class="flex flex-col items-center text-center">
                                 <div id="current-ball-wrapper" class="relative">
                                     <div id="current-ball" class="w-36 h-36 sm:w-44 sm:h-44 rounded-full loto-ball-3d flex items-center justify-center border-4 border-white select-none transition-all">
@@ -341,7 +319,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Surnom traditionnel du Loto Français -->
                                 <div id="nickname-box" class="mt-4 min-h-[3.2rem] flex flex-col items-center justify-center px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200/80 w-full max-w-xs">
                                     <span id="current-nickname" class="font-festive text-base sm:text-lg font-semibold text-red-700 leading-tight">
                                         Prêt pour le premier tirage !
@@ -350,7 +327,6 @@
                             </div>
                         </div>
 
-                        <!-- Option Surnoms Traditionnels -->
                         <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-sm text-slate-600">
                             <label for="toggle-nicknames" class="flex items-center gap-2 cursor-pointer font-medium select-none">
                                 <input type="checkbox" id="toggle-nicknames" checked onchange="toggleNicknameDisplay()" class="w-4 h-4 rounded text-red-600 focus:ring-red-500 border-slate-300">
@@ -361,7 +337,6 @@
                             </button>
                         </div>
 
-                        <!-- Bouton Principal : Tirer un numéro -->
                         <div class="mt-5">
                             <button id="btn-draw" onclick="drawNextNumber()"
                                 class="w-full py-4 px-6 rounded-2xl font-festive font-bold text-xl sm:text-2xl text-white bg-gradient-to-r from-red-600 via-red-500 to-amber-500 hover:from-red-700 hover:to-amber-600 shadow-lg shadow-red-500/30 hover:shadow-xl transform transition active:scale-95 flex items-center justify-center gap-3 cursor-pointer">
@@ -369,7 +344,6 @@
                             </button>
                         </div>
 
-                        <!-- Contrôles Tirage Automatique & Réinitialisation -->
                         <div class="mt-4 bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <button id="btn-auto" onclick="toggleAutoDraw()"
@@ -384,7 +358,6 @@
                                 </button>
                             </div>
 
-                            <!-- Curseur de vitesse du tirage automatique -->
                             <div class="pt-1">
                                 <div class="flex justify-between text-xs font-medium text-slate-600 mb-1">
                                     <span>Cadence auto :</span>
@@ -401,7 +374,6 @@
                         </div>
                     </div>
 
-                    <!-- Historique des derniers numéros sortis -->
                     <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-5">
                         <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
                             <span>⏱️</span> Derniers numéros sortis
@@ -412,7 +384,6 @@
                     </div>
                 </div>
 
-                <!-- COLONNE DROITE (7 cols) : GRILLE RÉCAPITULATIVE DES 90 NUMÉROS -->
                 <div class="lg:col-span-7 bg-white rounded-3xl shadow-xl border-2 border-amber-200/80 p-5 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                         <div>
@@ -441,15 +412,11 @@
                         <span id="remaining-count" class="font-semibold text-slate-700">90 boules restantes dans le boulier</span>
                     </div>
                 </div>
-
             </div>
         </section>
 
-        <!-- ===================================================================== -->
-        <!-- VUE 2 : MODE JOUEUR (CARTONS DE LOTO FRANÇAIS AUTHENTIQUES)           -->
-        <!-- ===================================================================== -->
+        <!-- VUE 2 : MODE JOUEUR -->
         <section id="view-joueur" class="hidden space-y-6">
-
             <div class="bg-white rounded-3xl shadow-lg border-2 border-amber-200/80 p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
                 <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                     <div id="joueur-pseudo-pill" class="hidden bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-sm px-3 py-1.5 rounded-xl items-center gap-1.5">
@@ -504,12 +471,10 @@
             </div>
 
             <div id="cards-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
-
         </section>
 
     </main>
 
-    <!-- PIED DE PAGE -->
     <footer class="bg-white border-t border-amber-200/70 py-4 px-4 mt-8 text-center text-xs text-slate-500">
         <p>Grand Loto Français Traditionnel (90 numéros) • Règles officielles : 3 lignes × 9 colonnes, 5 numéros par ligne • Bonne chance à tous ! 🍀</p>
     </footer>
@@ -671,40 +636,56 @@
         }
 
         function openJoinModal() {
+            const modal = document.getElementById('join-modal');
             const roomSpan = document.getElementById('join-modal-room');
             const input = document.getElementById('player-pseudo-input');
+            const err = document.getElementById('join-error-msg');
+            if (!modal) return;
+
             if (roomSpan) roomSpan.textContent = state.roomCode;
+            if (err) err.classList.add('hidden');
             if (input) {
                 input.value = state.playerPseudo || '';
             }
-            const modal = document.getElementById('join-modal');
+
+            modal.style.display = 'flex';
             modal.classList.remove('hidden');
             modal.classList.add('flex');
+
             setTimeout(() => {
                 if (input) input.focus();
-            }, 50);
+            }, 60);
         }
 
         function closeJoinModal() {
             const modal = document.getElementById('join-modal');
+            if (!modal) return;
+            modal.style.display = 'none';
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        function submitPlayerJoin(event) {
-            event.preventDefault();
+        function submitPlayerJoin() {
             const input = document.getElementById('player-pseudo-input');
+            const err = document.getElementById('join-error-msg');
             const pseudo = input ? input.value.trim() : '';
-            if (!pseudo) return;
 
+            if (!pseudo) {
+                if (err) err.classList.remove('hidden');
+                if (input) input.focus();
+                return;
+            }
+
+            if (err) err.classList.add('hidden');
             state.playerPseudo = pseudo;
             if (!state.joinedPlayers.includes(pseudo)) {
                 state.joinedPlayers.push(pseudo);
             }
+
             updatePlayersBanner();
             closeJoinModal();
             switchMode('joueur');
-            showToast(`Bienvenue ${pseudo} ! Vous avez rejoint la salle ${state.roomCode}.`, "success");
+            showToast(`Bienvenue ${pseudo} ! Vous avez rejoint la partie.`, "success");
         }
 
         function updatePlayersBanner() {
@@ -745,7 +726,7 @@
                 state.roomCode = roomParam.trim().toUpperCase().slice(0, 8) || '7N44';
                 initQrCode();
             }
-            if (joinParam === '1' || roomParam) {
+            if (joinParam === '1') {
                 openJoinModal();
             }
         }
