@@ -280,7 +280,7 @@
           </div>
         </div>
 
-        <button id="btn-join-game" onclick="connectPlayerToHost()" class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-display text-xl font-bold shadow-lg cursor-pointer">
+        <button id="btn-join-game" onclick="connectPlayerToHost()" class="w-full py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-display text-xl font-bold shadow-lg cursor-pointer disabled:opacity-60">
           🎟️ Recevoir mes cartons
         </button>
 
@@ -348,6 +348,14 @@
 
   <script>
     const MAX_CARDS = 6;
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ]
+      }
+    };
 
     const STAGES = [
       {
@@ -388,6 +396,7 @@
 
     let hostPeer = null;
     let playerPeer = null;
+    let joinTimeoutId = null;
     let roomCode = '';
     let hostInitialized = false;
     let soundEnabled = true;
@@ -410,9 +419,6 @@
     let playerStageIndex = 0;
     let playerWinners = { quine: null, double_quine: null, carton_plein: null };
 
-    // ==========================================
-    // DEMARRAGE DIRECT (SANS ECRAN D'ACCUEIL)
-    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const joinCode = params.get('room');
@@ -470,9 +476,6 @@
       document.getElementById('player-room-label').textContent = cleaned || '----';
     }
 
-    // ==========================================
-    // EFFETS SONORES SIMPLES (WEB AUDIO)
-    // ==========================================
     function toggleSound() {
       soundEnabled = !soundEnabled;
       document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
@@ -495,9 +498,6 @@
       } catch (e) {}
     }
 
-    // ==========================================
-    // GENERATION D'UN CARTON FRANCAIS 3x9 (15 NUMEROS)
-    // ==========================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
@@ -547,9 +547,6 @@
       }
     }
 
-    // ==========================================
-    // MODE ANIMATEUR (HOST)
-    // ==========================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -577,7 +574,7 @@
         correctLevel: QRCode.CorrectLevel.M
       });
 
-      hostPeer = new Peer(`loto-mfr-${roomCode}`);
+      hostPeer = new Peer(`loto-mfr-${roomCode}`, PEER_CONFIG);
       hostPeer.on('connection', (conn) => {
         conn.on('data', (data) => handleHostMessage(conn, data));
         conn.on('close', () => {
@@ -881,9 +878,6 @@
       Object.values(connectedPlayers).forEach(p => p.conn.send(payload));
     }
 
-    // ==========================================
-    // MODE JOUEUR (SMARTPHONE)
-    // ==========================================
     function selectCardCount(count) {
       selectedCardCount = Math.min(MAX_CARDS, Math.max(1, count));
       document.querySelectorAll('.card-opt').forEach(btn => {
@@ -892,6 +886,19 @@
       const active = document.getElementById(`card-opt-${selectedCardCount}`);
       if (active) {
         active.className = 'card-opt py-2.5 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold text-sm cursor-pointer';
+      }
+    }
+
+    function resetJoinButton(message) {
+      if (joinTimeoutId) {
+        clearTimeout(joinTimeoutId);
+        joinTimeoutId = null;
+      }
+      const btn = document.getElementById('btn-join-game');
+      const statusEl = document.getElementById('player-connect-status');
+      btn.disabled = false;
+      if (message) {
+        statusEl.textContent = message;
       }
     }
 
@@ -909,8 +916,13 @@
       const statusEl = document.getElementById('player-connect-status');
       const btn = document.getElementById('btn-join-game');
 
+      if (joinTimeoutId) clearTimeout(joinTimeoutId);
       btn.disabled = true;
       statusEl.textContent = 'Connexion à la salle en cours...';
+
+      joinTimeoutId = setTimeout(() => {
+        resetJoinButton('La salle ne répond pas (réseau ou pare-feu bloqué). Réessayez.');
+      }, 8000);
 
       myCards = [];
       for (let i = 0; i < selectedCardCount; i++) {
@@ -921,11 +933,18 @@
         playerPeer.destroy();
       }
 
-      playerPeer = new Peer();
+      playerPeer = new Peer(PEER_CONFIG);
       playerPeer.on('open', () => {
         hostConnection = playerPeer.connect(`loto-mfr-${roomCode}`, { reliable: true });
 
         hostConnection.on('open', () => {
+          if (joinTimeoutId) {
+            clearTimeout(joinTimeoutId);
+            joinTimeoutId = null;
+          }
+          btn.disabled = false;
+          statusEl.textContent = '';
+
           hostConnection.send({
             type: 'JOIN',
             name: playerName,
@@ -940,6 +959,10 @@
 
         hostConnection.on('data', (data) => handlePlayerMessage(data));
 
+        hostConnection.on('error', () => {
+          resetJoinButton('Erreur de liaison avec la salle. Réessayez.');
+        });
+
         hostConnection.on('close', () => {
           const badge = document.getElementById('player-conn-badge');
           badge.textContent = 'Déconnecté';
@@ -948,8 +971,7 @@
       });
 
       playerPeer.on('error', () => {
-        btn.disabled = false;
-        statusEl.textContent = 'Impossible de trouver la salle. Vérifiez le code sur l’écran principal.';
+        resetJoinButton('Impossible de joindre la salle. Vérifiez le code et votre réseau.');
       });
     }
 
