@@ -99,46 +99,37 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ECRAN D'ACCUEIL -->
-  <div id="screen-home" class="flex-1 flex items-center justify-center p-4">
-    <div class="max-w-xl w-full bg-white rounded-3xl shadow-xl border-2 border-amber-200 p-6 sm:p-10 text-center">
-      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-100 text-red-800 font-bold text-sm mb-4">
-        <span>🎱</span> LOTO TRADITIONNEL EN DIRECT
-      </div>
-      <h1 class="text-4xl sm:text-5xl font-bold text-slate-900 mb-3">Grand Loto</h1>
-      <p class="text-slate-600 mb-8 text-base sm:text-lg">
-        Affichez le boulier sur l'écran principal et laissez les joueurs scanner le QR code avec leur téléphone pour recevoir leurs cartons.
-      </p>
-
-      <div class="grid sm:grid-cols-2 gap-4">
-        <button onclick="startHost()" class="group flex flex-col items-center justify-center p-6 rounded-2xl bg-gradient-to-br from-red-600 to-red-700 text-white font-bold shadow-lg hover:from-red-700 hover:to-red-800 transition cursor-pointer">
-          <span class="text-4xl mb-2 group-hover:scale-110 transition">🎙️</span>
-          <span class="text-xl font-display">Mode Animateur</span>
-          <span class="text-xs text-red-100 font-normal mt-1">Écran principal + Boulier + QR Code</span>
-        </button>
-
-        <button onclick="showJoinForm()" class="group flex flex-col items-center justify-center p-6 rounded-2xl bg-amber-50 border-2 border-amber-300 text-slate-900 font-bold hover:bg-amber-100 transition cursor-pointer">
-          <span class="text-4xl mb-2 group-hover:scale-110 transition">📱</span>
-          <span class="text-xl font-display">Mode Joueur</span>
-          <span class="text-xs text-slate-600 font-normal mt-1">Rejoindre avec un code de salle</span>
-        </button>
+  <!-- BARRE SUPERIEURE : SWITCH MODE ANIMATEUR / MODE JOUEUR + SON -->
+  <header class="w-full bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-b-2 border-amber-300 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-white font-display font-bold text-lg sm:text-xl">
+        <span>🎱</span>
+        <span>Grand Loto</span>
       </div>
 
-      <!-- Formulaire manuel si on n'a pas scanné le QR code -->
-      <div id="manual-join-box" class="hidden mt-6 pt-6 border-t border-slate-200 text-left">
-        <label class="block text-sm font-bold text-slate-700 mb-1">Code de salle (4 lettres)</label>
-        <div class="flex gap-2">
-          <input id="manual-room-code" type="text" maxlength="4" placeholder="Ex: R4TJ" class="flex-1 uppercase tracking-widest font-display text-xl px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-red-600 focus:outline-none" />
-          <button onclick="goToJoinWithCode()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white font-bold hover:bg-slate-800 cursor-pointer">
-            Continuer
+      <div class="flex items-center gap-2">
+        <!-- Switch Mode Animateur / Mode Joueur -->
+        <div class="inline-flex items-center p-1 rounded-2xl bg-red-900/60 border border-amber-200/40">
+          <button id="tab-host" onclick="switchToHostMode()" class="flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer bg-white text-red-700 shadow">
+            <span>🎙️</span>
+            <span>Mode Animateur</span>
+          </button>
+          <button id="tab-player" onclick="switchToPlayerMode()" class="flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer text-white hover:bg-white/10">
+            <span>🎟️</span>
+            <span>Mode Joueur</span>
           </button>
         </div>
+
+        <!-- Bouton Son -->
+        <button id="btn-sound" onclick="toggleSound()" title="Activer / couper le son" class="w-10 h-10 rounded-xl bg-red-900/60 hover:bg-red-900/80 border border-amber-200/40 text-white flex items-center justify-center text-lg transition cursor-pointer">
+          🔊
+        </button>
       </div>
     </div>
-  </div>
+  </header>
 
   <!-- ECRAN ANIMATEUR (PC / PROJECTEUR) -->
-  <div id="screen-host" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
+  <div id="screen-host" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-5">
 
     <!-- BANDEAU OBJECTIF EN COURS (QUINE / DOUBLE QUINE / CARTON PLEIN) -->
     <div id="host-stage-banner" class="rounded-3xl p-4 sm:p-5 text-center shadow-lg border-2 transition-all bg-gradient-to-r from-red-700 via-red-600 to-amber-600 border-amber-300 text-white">
@@ -217,7 +208,7 @@
           </button>
 
           <div class="grid grid-cols-12 gap-2">
-            <select id="auto-interval-select" onchange="onAutoIntervalChange()" aria-label="Fréquence du tirage automatique" class="col-span-5 px-2.5 py-2.5 rounded-xl border-2 border-amber-300 bg-white text-slate-900 font-bold text-sm cursor-pointer focus:border-red-600 focus:outline-none">
+            <select id="auto-interval-select" onchange="onAutoIntervalChange()" class="col-span-5 px-2.5 py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-800 font-bold text-sm cursor-pointer">
               <option value="3">Toutes les 3s</option>
               <option value="5" selected>Toutes les 5s</option>
               <option value="8">Toutes les 8s</option>
@@ -256,24 +247,29 @@
   <!-- ECRAN JOUEUR (SMARTPHONE) -->
   <div id="screen-player" class="hidden flex-1 max-w-lg w-full mx-auto p-3 sm:p-5 flex flex-col">
 
-    <!-- ETAPE 1 : CHOIX DU PRENOM ET NOMBRE DE CARTONS (1 A 6 MAXI) -->
+    <!-- ETAPE 1 : CODE DE SALLE + PRENOM + NOMBRE DE CARTONS (1 A 6 MAXI) -->
     <div id="player-setup" class="my-auto bg-white rounded-3xl border-2 border-amber-200 shadow-xl p-6">
       <div class="text-center mb-5">
         <span class="inline-block px-3 py-1 rounded-full bg-red-100 text-red-800 text-xs font-extrabold uppercase">
           Salle <span id="player-room-label">----</span>
         </span>
         <h2 class="text-2xl font-bold text-slate-900 mt-2">Rejoindre le Loto</h2>
-        <p class="text-sm text-slate-600">Entrez votre prénom et choisissez vos cartons (6 maxi)</p>
+        <p class="text-sm text-slate-600">Entrez le code de salle, votre prénom et choisissez vos cartons</p>
       </div>
 
       <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Code de salle (4 lettres)</label>
+          <input id="player-room-input" type="text" maxlength="4" oninput="onPlayerRoomCodeInput()" placeholder="Ex: R4TJ" class="w-full uppercase tracking-widest font-display text-xl px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-red-600 focus:outline-none" />
+        </div>
+
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">Votre prénom</label>
           <input id="player-name-input" type="text" maxlength="18" placeholder="Ex: Maëlia" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-red-600 focus:outline-none font-bold text-lg" />
         </div>
 
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Nombre de cartons (1 à 6 maxi)</label>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Nombre de cartons (6 maxi)</label>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" onclick="selectCardCount(1)" id="card-opt-1" class="card-opt py-2.5 rounded-xl border-2 border-red-600 bg-red-50 text-red-900 font-bold text-sm cursor-pointer">1 carton</button>
             <button type="button" onclick="selectCardCount(2)" id="card-opt-2" class="card-opt py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-sm cursor-pointer">2 cartons</button>
@@ -390,11 +386,13 @@
       90: "Le grand-père !"
     };
 
-    let peer = null;
+    let hostPeer = null;
+    let playerPeer = null;
     let roomCode = '';
-    let isHost = false;
+    let hostInitialized = false;
+    let soundEnabled = true;
+    let audioCtx = null;
 
-    // Etat Animateur
     let drawnNumbers = [];
     let currentStageIndex = 0;
     let stageWinners = {
@@ -405,7 +403,6 @@
     let connectedPlayers = {};
     let autoDrawTimer = null;
 
-    // Etat Joueur
     let hostConnection = null;
     let selectedCardCount = 1;
     let myCards = [];
@@ -413,30 +410,94 @@
     let playerStageIndex = 0;
     let playerWinners = { quine: null, double_quine: null, carton_plein: null };
 
+    // ==========================================
+    // DEMARRAGE DIRECT (SANS ECRAN D'ACCUEIL)
+    // ==========================================
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
       const joinCode = params.get('room');
       if (joinCode) {
         roomCode = joinCode.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-        openPlayerScreen();
+        document.getElementById('player-room-input').value = roomCode;
+        document.getElementById('player-room-label').textContent = roomCode || '----';
+        switchToPlayerMode();
+      } else {
+        switchToHostMode();
       }
     });
 
-    function showJoinForm() {
-      document.getElementById('manual-join-box').classList.remove('hidden');
-      document.getElementById('manual-room-code').focus();
-    }
+    function updateModeTabs(mode) {
+      const tabHost = document.getElementById('tab-host');
+      const tabPlayer = document.getElementById('tab-player');
+      const screenHost = document.getElementById('screen-host');
+      const screenPlayer = document.getElementById('screen-player');
 
-    function goToJoinWithCode() {
-      const val = document.getElementById('manual-room-code').value.trim().toUpperCase();
-      if (val.length < 4) {
-        alert('Veuillez entrer le code de salle à 4 lettres affiché sur l’écran principal.');
-        return;
+      if (mode === 'host') {
+        screenHost.classList.remove('hidden');
+        screenPlayer.classList.add('hidden');
+        tabHost.className = 'flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer bg-white text-red-700 shadow';
+        tabPlayer.className = 'flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer text-white hover:bg-white/10';
+      } else {
+        screenHost.classList.add('hidden');
+        screenPlayer.classList.remove('hidden');
+        tabPlayer.className = 'flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer bg-white text-red-700 shadow';
+        tabHost.className = 'flex items-center gap-1.5 px-4 py-1.5 rounded-xl font-display font-bold text-sm transition cursor-pointer text-white hover:bg-white/10';
       }
-      roomCode = val;
-      openPlayerScreen();
     }
 
+    function switchToHostMode() {
+      updateModeTabs('host');
+      if (!hostInitialized) {
+        initHostRoom();
+      }
+    }
+
+    function switchToPlayerMode() {
+      updateModeTabs('player');
+      const currentInput = document.getElementById('player-room-input').value.trim().toUpperCase();
+      if (!currentInput && roomCode) {
+        document.getElementById('player-room-input').value = roomCode;
+      }
+      document.getElementById('player-room-label').textContent =
+        document.getElementById('player-room-input').value.trim().toUpperCase() || '----';
+    }
+
+    function onPlayerRoomCodeInput() {
+      const input = document.getElementById('player-room-input');
+      const cleaned = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      input.value = cleaned;
+      roomCode = cleaned;
+      document.getElementById('player-room-label').textContent = cleaned || '----';
+    }
+
+    // ==========================================
+    // EFFETS SONORES SIMPLES (WEB AUDIO)
+    // ==========================================
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    function playTone(freq, duration = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // GENERATION D'UN CARTON FRANCAIS 3x9 (15 NUMEROS)
+    // ==========================================
     function generateFrenchCarton(cardIndex) {
       while (true) {
         const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
@@ -486,6 +547,9 @@
       }
     }
 
+    // ==========================================
+    // MODE ANIMATEUR (HOST)
+    // ==========================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
@@ -493,12 +557,9 @@
       return code;
     }
 
-    function startHost() {
-      isHost = true;
+    function initHostRoom() {
+      hostInitialized = true;
       roomCode = generateRoomCode();
-
-      document.getElementById('screen-home').classList.add('hidden');
-      document.getElementById('screen-host').classList.remove('hidden');
       document.getElementById('host-room-code').textContent = roomCode;
 
       buildHostBoard();
@@ -516,8 +577,8 @@
         correctLevel: QRCode.CorrectLevel.M
       });
 
-      peer = new Peer(`loto-mfr-${roomCode}`);
-      peer.on('connection', (conn) => {
+      hostPeer = new Peer(`loto-mfr-${roomCode}`);
+      hostPeer.on('connection', (conn) => {
         conn.on('data', (data) => handleHostMessage(conn, data));
         conn.on('close', () => {
           delete connectedPlayers[conn.peer];
@@ -556,6 +617,7 @@
       }
       const nextNum = remaining[Math.floor(Math.random() * remaining.length)];
       drawnNumbers.push(nextNum);
+      playTone(620, 0.14);
 
       const ballEl = document.getElementById('host-current-ball');
       ballEl.classList.remove('ball-pop');
@@ -819,12 +881,9 @@
       Object.values(connectedPlayers).forEach(p => p.conn.send(payload));
     }
 
-    function openPlayerScreen() {
-      document.getElementById('screen-home').classList.add('hidden');
-      document.getElementById('screen-player').classList.remove('hidden');
-      document.getElementById('player-room-label').textContent = roomCode;
-    }
-
+    // ==========================================
+    // MODE JOUEUR (SMARTPHONE)
+    // ==========================================
     function selectCardCount(count) {
       selectedCardCount = Math.min(MAX_CARDS, Math.max(1, count));
       document.querySelectorAll('.card-opt').forEach(btn => {
@@ -837,6 +896,14 @@
     }
 
     function connectPlayerToHost() {
+      const targetCode = document.getElementById('player-room-input').value.trim().toUpperCase();
+      if (targetCode.length < 4) {
+        document.getElementById('player-connect-status').textContent = 'Entrez le code de salle à 4 lettres.';
+        return;
+      }
+      roomCode = targetCode;
+      document.getElementById('player-room-label').textContent = roomCode;
+
       const nameInput = document.getElementById('player-name-input').value.trim();
       const playerName = nameInput || `Joueur_${Math.floor(100 + Math.random() * 900)}`;
       const statusEl = document.getElementById('player-connect-status');
@@ -850,9 +917,13 @@
         myCards.push(generateFrenchCarton(i));
       }
 
-      peer = new Peer();
-      peer.on('open', () => {
-        hostConnection = peer.connect(`loto-mfr-${roomCode}`, { reliable: true });
+      if (playerPeer) {
+        playerPeer.destroy();
+      }
+
+      playerPeer = new Peer();
+      playerPeer.on('open', () => {
+        hostConnection = playerPeer.connect(`loto-mfr-${roomCode}`, { reliable: true });
 
         hostConnection.on('open', () => {
           hostConnection.send({
@@ -876,7 +947,7 @@
         });
       });
 
-      peer.on('error', () => {
+      playerPeer.on('error', () => {
         btn.disabled = false;
         statusEl.textContent = 'Impossible de trouver la salle. Vérifiez le code sur l’écran principal.';
       });
@@ -988,6 +1059,7 @@
               }
 
               cell.onclick = () => {
+                playTone(card.marked.has(val) ? 340 : 520, 0.08);
                 if (card.marked.has(val)) {
                   card.marked.delete(val);
                 } else {
@@ -1022,6 +1094,7 @@
     }
 
     function showWinModal(winTitle, winnerName, nextStageIndex) {
+      playTone(880, 0.25);
       document.getElementById('win-modal-badge').textContent = winTitle;
       document.getElementById('win-modal-title').textContent = `Bravo ${winnerName} !`;
       document.getElementById('win-modal-desc').textContent =
