@@ -216,7 +216,48 @@
     </div>
 
     <!-- CONTENU PRINCIPAL -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- BANDEAU QR CODE "REJOINDRE LA PARTIE" -->
+        <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm px-4 py-3.5 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+                <div class="p-1.5 bg-white rounded-xl border-2 border-red-800 shrink-0 shadow-xs">
+                    <div id="qrcode-box"></div>
+                </div>
+                <div class="space-y-1.5">
+                    <span class="inline-block bg-amber-100 text-amber-900 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md">
+                        Rejoindre la partie
+                    </span>
+                    <h2 class="font-festive font-bold text-xl sm:text-2xl text-slate-900 leading-tight">
+                        Scannez le QR code avec votre appareil photo
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Les joueurs reçoivent leurs cartons sur smartphone et suivent le tirage en direct.
+                    </p>
+                    <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                        <span class="text-xs font-semibold text-slate-600">Code de salle :</span>
+                        <span id="room-code-badge" class="bg-amber-300 text-slate-950 font-festive font-bold text-sm px-2.5 py-0.5 rounded-md tracking-wider">7N44</span>
+                        <button type="button" onclick="copyRoomLink()" id="btn-copy-room-link"
+                            class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold px-3 py-1 rounded-lg transition flex items-center gap-1.5 cursor-pointer active:scale-95">
+                            <span>📋</span> Copier le lien
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-200 rounded-2xl px-5 py-3.5 w-full md:w-auto md:min-w-[230px] text-left shrink-0">
+                <div class="flex items-center justify-between gap-3">
+                    <span class="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                        Joueurs connectés
+                    </span>
+                    <span id="connected-players-count" class="bg-red-700 text-white font-bold text-xs px-2 py-0.5 rounded-md">0</span>
+                </div>
+                <p id="connected-players-status" class="text-xs italic text-slate-500 mt-2">
+                    En attente de joueurs sur mobile...
+                </p>
+            </div>
+        </div>
 
         <!-- ===================================================================== -->
         <!-- VUE 1 : MODE ANIMATEUR (TIRAGE AU SORT)                               -->
@@ -318,27 +359,6 @@
                                     <span>Normal (4s)</span>
                                     <span>Lent (10s)</span>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- QR Code d'accès rapide -->
-                    <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-5 flex items-center gap-4">
-                        <div id="qrcode-box" class="p-2 bg-white rounded-2xl border-2 border-amber-200 shrink-0"></div>
-                        <div class="min-w-0 flex-1">
-                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                                <span>📱</span> QR Code d'accès
-                            </h3>
-                            <p class="text-xs text-slate-600 mt-1">Scannez pour ouvrir la page sur un autre appareil.</p>
-                            <div class="mt-2.5 flex flex-wrap gap-2">
-                                <button type="button" onclick="copyPageLink()" id="btn-copy-qr-link"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">
-                                    📋 Copier le lien
-                                </button>
-                                <button type="button" onclick="switchMode('joueur')"
-                                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition cursor-pointer">
-                                    🎟️ Aller aux cartons
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -548,6 +568,7 @@
 
         const state = {
             mode: 'animateur',
+            roomCode: '7N44',
             drawnNumbers: [],
             availableNumbers: [],
             isAutoDrawing: false,
@@ -570,33 +591,39 @@
             { name: "Corail Chaleureux", border: "border-orange-400", headerBg: "bg-orange-600", cellBorder: "border-orange-200", accent: "text-orange-700", badge: "bg-orange-100 text-orange-800" }
         ];
 
+        function getRoomJoinUrl() {
+            const base = window.location.href.split('#')[0].split('?')[0];
+            return `${base}?room=${encodeURIComponent(state.roomCode)}`;
+        }
+
         function initQrCode() {
             const box = document.getElementById('qrcode-box');
+            const badge = document.getElementById('room-code-badge');
+            if (badge) badge.textContent = state.roomCode;
             if (!box || typeof QRCode === 'undefined') return;
             box.innerHTML = '';
-            const url = window.location.href.split('#')[0];
             new QRCode(box, {
-                text: url,
-                width: 92,
-                height: 92,
-                colorDark: '#991b1b',
+                text: getRoomJoinUrl(),
+                width: 84,
+                height: 84,
+                colorDark: '#881337',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
         }
 
-        function copyPageLink() {
-            const url = window.location.href.split('#')[0];
+        function copyRoomLink() {
+            const url = getRoomJoinUrl();
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).catch(() => {});
             }
-            const btn = document.getElementById('btn-copy-qr-link');
+            const btn = document.getElementById('btn-copy-room-link');
             if (btn) {
-                const prev = btn.textContent;
-                btn.textContent = '✅ Lien copié !';
-                setTimeout(() => { btn.textContent = prev; }, 2000);
+                const prev = btn.innerHTML;
+                btn.innerHTML = '<span>✅</span> Lien copié !';
+                setTimeout(() => { btn.innerHTML = prev; }, 2000);
             }
-            showToast("Lien copié dans le presse-papiers.", "success");
+            showToast(`Lien de la salle ${state.roomCode} copié !`, "success");
         }
 
         let synth = null;
