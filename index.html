@@ -14,6 +14,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- Chargement de Canvas Confetti pour les célébrations (Quine, Double Quine, Carton Plein) -->
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Génération du QR Code -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <style>
         /* Polices personnalisées */
@@ -320,6 +322,27 @@
                         </div>
                     </div>
 
+                    <!-- QR Code d'accès rapide -->
+                    <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-5 flex items-center gap-4">
+                        <div id="qrcode-box" class="p-2 bg-white rounded-2xl border-2 border-amber-200 shrink-0"></div>
+                        <div class="min-w-0 flex-1">
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <span>📱</span> QR Code d'accès
+                            </h3>
+                            <p class="text-xs text-slate-600 mt-1">Scannez pour ouvrir la page sur un autre appareil.</p>
+                            <div class="mt-2.5 flex flex-wrap gap-2">
+                                <button type="button" onclick="copyPageLink()" id="btn-copy-qr-link"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">
+                                    📋 Copier le lien
+                                </button>
+                                <button type="button" onclick="switchMode('joueur')"
+                                    class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition cursor-pointer">
+                                    🎟️ Aller aux cartons
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Historique des derniers numéros sortis -->
                     <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-5">
                         <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
@@ -547,6 +570,35 @@
             { name: "Corail Chaleureux", border: "border-orange-400", headerBg: "bg-orange-600", cellBorder: "border-orange-200", accent: "text-orange-700", badge: "bg-orange-100 text-orange-800" }
         ];
 
+        function initQrCode() {
+            const box = document.getElementById('qrcode-box');
+            if (!box || typeof QRCode === 'undefined') return;
+            box.innerHTML = '';
+            const url = window.location.href.split('#')[0];
+            new QRCode(box, {
+                text: url,
+                width: 92,
+                height: 92,
+                colorDark: '#991b1b',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function copyPageLink() {
+            const url = window.location.href.split('#')[0];
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).catch(() => {});
+            }
+            const btn = document.getElementById('btn-copy-qr-link');
+            if (btn) {
+                const prev = btn.textContent;
+                btn.textContent = '✅ Lien copié !';
+                setTimeout(() => { btn.textContent = prev; }, 2000);
+            }
+            showToast("Lien copié dans le presse-papiers.", "success");
+        }
+
         let synth = null;
         function playSound(type) {
             if (!state.soundEnabled) return;
@@ -582,6 +634,7 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             initPool();
+            initQrCode();
             renderMasterBoard();
             generatePlayerCards(state.cardCount);
             updateUI();
