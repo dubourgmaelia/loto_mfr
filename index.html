@@ -68,7 +68,7 @@
         /* Effet 3D réaliste pour la grosse boule de Loto */
         .loto-ball-3d {
             background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fef08a 18%, #f59e0b 65%, #b45309 100%);
-            box-shadow: 
+            box-shadow:
                 inset -8px -10px 20px rgba(120, 53, 15, 0.5),
                 inset 6px 6px 15px rgba(255, 255, 255, 0.8),
                 0 15px 30px -5px rgba(180, 83, 9, 0.4);
@@ -76,7 +76,7 @@
 
         .loto-ball-red {
             background: radial-gradient(circle at 32% 28%, #ffffff 0%, #fecaca 15%, #ef4444 65%, #991b1b 100%);
-            box-shadow: 
+            box-shadow:
                 inset -8px -10px 20px rgba(127, 29, 29, 0.55),
                 inset 6px 6px 15px rgba(255, 255, 255, 0.75),
                 0 15px 30px -5px rgba(185, 28, 28, 0.4);
@@ -224,9 +224,7 @@
 
                 <!-- COLONNE GAUCHE (5 cols) : BOULIER ANIMÉ, DERNIER NUMÉRO & CONTRÔLES -->
                 <div class="lg:col-span-5 space-y-6">
-                    <!-- Carte principale du Tirage -->
                     <div class="bg-white rounded-3xl shadow-xl border-2 border-amber-200/80 p-5 sm:p-6 relative overflow-hidden">
-                        <!-- Décoration guirlande haut -->
                         <div class="flex justify-between items-center mb-4">
                             <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
                                 <span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
@@ -237,24 +235,18 @@
                             </span>
                         </div>
 
-                        <!-- Zone visuelle Boulier + Boule Géante -->
                         <div class="flex flex-col sm:flex-row lg:flex-col items-center justify-around gap-6 py-3">
-                            
                             <!-- Boulier Sphérique Animé -->
                             <div class="relative flex flex-col items-center">
                                 <div id="boulier-cage" class="w-36 h-36 sm:w-40 sm:h-40 rounded-full border-4 border-amber-400 bg-gradient-to-b from-sky-50/90 to-amber-100/70 shadow-inner relative overflow-hidden flex items-center justify-center">
-                                    <!-- Reflet vitre -->
                                     <div class="absolute top-2 left-4 w-12 h-6 bg-white/60 rounded-full transform -rotate-25 pointer-events-none"></div>
-                                    <!-- Petites boules colorées à l'intérieur -->
                                     <div class="mini-ball-1 w-7 h-7 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-3 left-6">14</div>
                                     <div class="mini-ball-2 w-7 h-7 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold flex items-center justify-center shadow absolute bottom-2 right-7">77</div>
                                     <div class="mini-ball-3 w-7 h-7 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-6 left-14">42</div>
                                     <div class="mini-ball-4 w-7 h-7 rounded-full bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-2 left-12">89</div>
                                     <div class="mini-ball-5 w-7 h-7 rounded-full bg-purple-500 text-white text-[10px] font-bold flex items-center justify-center shadow absolute bottom-5 right-5">3</div>
-                                    <!-- Axe central métallique -->
                                     <div class="w-full h-1 bg-amber-500/30 absolute"></div>
                                 </div>
-                                <!-- Socle du boulier -->
                                 <div class="w-28 h-3 bg-gradient-to-r from-amber-700 via-amber-500 to-amber-700 rounded-b-xl -mt-1 shadow"></div>
                             </div>
 
@@ -328,7 +320,7 @@
                         </div>
                     </div>
 
-                    <!-- Historique des 6 derniers numéros sortis -->
+                    <!-- Historique des derniers numéros sortis -->
                     <div class="bg-white rounded-3xl shadow-md border border-amber-200/60 p-5">
                         <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
                             <span>⏱️</span> Derniers numéros sortis
@@ -361,12 +353,8 @@
                         </div>
                     </div>
 
-                    <!-- Grille 9 lignes x 10 colonnes (1 à 90) -->
-                    <div id="master-board" class="grid grid-cols-10 gap-1.5 sm:gap-2">
-                        <!-- Généré dynamiquement en JS -->
-                    </div>
+                    <div id="master-board" class="grid grid-cols-10 gap-1.5 sm:gap-2"></div>
 
-                    <!-- Légende / Astuce en bas de grille -->
                     <div class="mt-5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                         <span>💡 Astuce : Vous pouvez aussi cliquer sur un numéro du tableau pour l'annoncer ou le basculer manuellement.</span>
                         <span id="remaining-count" class="font-semibold text-slate-700">90 boules restantes dans le boulier</span>
@@ -381,10 +369,7 @@
         <!-- ===================================================================== -->
         <section id="view-joueur" class="hidden space-y-6">
 
-            <!-- Barre d'outils Joueur -->
             <div class="bg-white rounded-3xl shadow-lg border-2 border-amber-200/80 p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
-                
-                <!-- Générateur de cartons (1 à 6) -->
                 <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
                     <label for="card-count-select" class="font-festive font-semibold text-slate-800 text-base sm:text-lg flex items-center gap-2">
                         <span>🎟️</span> Mes cartons :
@@ -405,15 +390,12 @@
                     </button>
                 </div>
 
-                <!-- Options de marquage (Manuel vs Automatique) & Mini-tirage rapide -->
                 <div class="flex flex-wrap items-center justify-center gap-3">
-                    <!-- Interrupteur Marquage Automatique -->
                     <label class="flex items-center gap-2.5 bg-slate-100 hover:bg-slate-200/70 px-4 py-2 rounded-xl cursor-pointer transition select-none border border-slate-200">
                         <input type="checkbox" id="toggle-auto-mark" onchange="toggleAutoMark()" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500">
                         <span class="text-sm font-semibold text-slate-700">Cocher automatiquement les numéros tirés</span>
                     </label>
 
-                    <!-- Bouton rapide pour tirer un numéro sans quitter la vue Joueur -->
                     <button onclick="drawNextNumber()"
                         class="px-4 py-2 rounded-xl font-festive font-semibold text-sm sm:text-base bg-red-600 hover:bg-red-700 text-white shadow transition flex items-center gap-2 active:scale-95">
                         <span>🎲</span> Tirer (<span id="joueur-last-num">--</span>)
@@ -421,7 +403,6 @@
                 </div>
             </div>
 
-            <!-- Bandeau d'état de la partie en cours (visible dans le Mode Joueur) -->
             <div class="bg-gradient-to-r from-amber-100 via-orange-50 to-amber-100 rounded-2xl px-4 py-3 border border-amber-300/80 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <span class="text-xs font-bold uppercase tracking-wider bg-red-600 text-white px-2.5 py-1 rounded-lg">En direct</span>
@@ -437,10 +418,7 @@
                 </div>
             </div>
 
-            <!-- Grille des Cartons du Joueur -->
-            <div id="cards-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <!-- Cartons générés dynamiquement en JS -->
-            </div>
+            <div id="cards-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
 
         </section>
 
@@ -451,14 +429,7 @@
         <p>Grand Loto Français Traditionnel (90 numéros) • Règles officielles : 3 lignes × 9 colonnes, 5 numéros par ligne • Bonne chance à tous ! 🍀</p>
     </footer>
 
-    <!-- ===================================================================== -->
-    <!-- LOGIQUE JAVASCRIPT COMPLÈTE                                           -->
-    <!-- ===================================================================== -->
     <script>
-        /**
-         * DICTIONNAIRE DES SURNOMS TRADITIONNELS DU LOTO FRANÇAIS (1 à 90)
-         * Issue du folklore des soirées loto associatives en France.
-         */
         const LOTO_NICKNAMES = {
             1: "Le petit tout seul, le premier !",
             2: "Les amoureux de Saint-Valentin",
@@ -552,25 +523,21 @@
             90: "Le grand-père, le bout du rouleau !"
         };
 
-        /**
-         * ÉTAT GLOBAL DE L'APPLICATION
-         */
         const state = {
-            mode: 'animateur',            // 'animateur' ou 'joueur'
-            drawnNumbers: [],             // Liste ordonnée des numéros tirés
-            availableNumbers: [],         // Boules restantes dans le boulier (1..90)
-            isAutoDrawing: false,         // État du tirage automatique
-            autoIntervalId: null,         // ID du setInterval pour tirage auto
-            autoSpeedSeconds: 4,          // Cadence en secondes
-            showNicknames: true,          // Affichage des surnoms
-            soundEnabled: true,           // Effets sonores actifs
-            cardCount: 3,                 // Nombre de cartons du joueur (1 à 6)
-            autoMark: false,              // Cochage automatique sur les cartons
-            cards: [],                    // Tableau d'objets cartons
-            confirmCallback: null         // Fonction exécutée après validation modale
+            mode: 'animateur',
+            drawnNumbers: [],
+            availableNumbers: [],
+            isAutoDrawing: false,
+            autoIntervalId: null,
+            autoSpeedSeconds: 4,
+            showNicknames: true,
+            soundEnabled: true,
+            cardCount: 3,
+            autoMark: false,
+            cards: [],
+            confirmCallback: null
         };
 
-        // Palette de couleurs authentiques pour les cartons de loto associatifs
         const CARD_THEMES = [
             { name: "Rose Associatif", border: "border-rose-400", headerBg: "bg-rose-600", cellBorder: "border-rose-200", accent: "text-rose-700", badge: "bg-rose-100 text-rose-800" },
             { name: "Bleu Azur", border: "border-sky-400", headerBg: "bg-sky-600", cellBorder: "border-sky-200", accent: "text-sky-700", badge: "bg-sky-100 text-sky-800" },
@@ -580,9 +547,6 @@
             { name: "Corail Chaleureux", border: "border-orange-400", headerBg: "bg-orange-600", cellBorder: "border-orange-200", accent: "text-orange-700", badge: "bg-orange-100 text-orange-800" }
         ];
 
-        /**
-         * SYNTHÉTISEUR AUDIO (Tone.js) POUR LES EFFETS SONORES
-         */
         let synth = null;
         function playSound(type) {
             if (!state.soundEnabled) return;
@@ -597,22 +561,17 @@
                     }
                     const now = Tone.now();
                     if (type === 'draw') {
-                        // Son cristallin de boule qui sort du boulier
                         synth.triggerAttackRelease("C5", "16n", now);
                         synth.triggerAttackRelease("G5", "8n", now + 0.08);
                     } else if (type === 'mark') {
-                        // Petit clic de jeton posé
                         synth.triggerAttackRelease("E5", "32n", now);
                     } else if (type === 'win') {
-                        // Fanfare joyeuse de Quine / Carton Plein
                         synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
                         synth.triggerAttackRelease(["D5", "F#5", "A5"], "8n", now + 0.15);
                         synth.triggerAttackRelease(["G5", "B5", "D6"], "4n", now + 0.30);
                     }
                 }
-            } catch (e) {
-                // Ignorer silencieusement si l'audio est bloqué par le navigateur
-            }
+            } catch (e) {}
         }
 
         function toggleSound() {
@@ -621,9 +580,6 @@
             showToast(state.soundEnabled ? "Effets sonores activés" : "Effets sonores coupés", "info");
         }
 
-        /**
-         * INITIALISATION AU CHARGEMENT DE LA PAGE
-         */
         window.addEventListener('DOMContentLoaded', () => {
             initPool();
             renderMasterBoard();
@@ -631,18 +587,12 @@
             updateUI();
         });
 
-        /**
-         * Initialise ou réinitialise le boulier de 1 à 90
-         */
         function initPool() {
             state.drawnNumbers = [];
             state.availableNumbers = Array.from({ length: 90 }, (_, i) => i + 1);
             stopAutoDraw();
         }
 
-        /**
-         * Bascule entre le Mode Animateur et le Mode Joueur
-         */
         function switchMode(newMode) {
             state.mode = newMode;
             const tabAnim = document.getElementById('tab-animateur');
@@ -670,15 +620,6 @@
             }
         }
 
-        /**
-         * =====================================================================
-         * LOGIQUE DU MODE ANIMATEUR (TIRAGE & GRILLE 1-90)
-         * =====================================================================
-         */
-
-        /**
-         * Tire un nouveau numéro aléatoire parmi les boules restantes
-         */
         function drawNextNumber() {
             if (state.availableNumbers.length === 0) {
                 stopAutoDraw();
@@ -686,37 +627,28 @@
                 return;
             }
 
-            // Animation visuelle de brassage du boulier
             const cage = document.getElementById('boulier-cage');
             cage.classList.add('boulier-spinning');
             setTimeout(() => cage.classList.remove('boulier-spinning'), 650);
 
-            // Tirage aléatoire uniforme
             const randomIndex = Math.floor(Math.random() * state.availableNumbers.length);
             const drawn = state.availableNumbers.splice(randomIndex, 1)[0];
             state.drawnNumbers.push(drawn);
 
-            // Effet sonore
             playSound('draw');
 
-            // Si le joueur a activé le cochage automatique, on marque ce numéro sur ses cartons
             if (state.autoMark) {
                 autoMarkNumberOnCards(drawn);
             }
 
-            // Mise à jour complète de l'interface
             updateUI();
 
-            // Notification discrète si l'utilisateur est dans le mode Joueur
             if (state.mode === 'joueur') {
                 const nick = state.showNicknames ? ` — « ${LOTO_NICKNAMES[drawn]} »` : '';
                 showToast(`Numéro tiré : ${drawn}${nick}`, "info");
             }
         }
 
-        /**
-         * Annonce vocale via l'API Web Speech (Synthèse vocale française du navigateur)
-         */
         function speakCurrentNumber() {
             if (state.drawnNumbers.length === 0) return;
             const last = state.drawnNumbers[state.drawnNumbers.length - 1];
@@ -732,9 +664,6 @@
             }
         }
 
-        /**
-         * Active ou met en pause le tirage automatique
-         */
         function toggleAutoDraw() {
             if (state.isAutoDrawing) {
                 stopAutoDraw();
@@ -745,7 +674,6 @@
                 }
                 state.isAutoDrawing = true;
                 updateAutoButtonUI();
-                // Tirer immédiatement un premier numéro si aucun n'a été tiré, sinon attendre l'intervalle
                 if (state.drawnNumbers.length === 0) {
                     drawNextNumber();
                 }
@@ -773,7 +701,6 @@
             state.autoSpeedSeconds = parseFloat(slider.value);
             document.getElementById('speed-display').textContent = `Toutes les ${state.autoSpeedSeconds} seconde${state.autoSpeedSeconds > 1 ? 's' : ''}`;
 
-            // Si le tirage automatique est en cours, redémarrer l'intervalle avec la nouvelle vitesse
             if (state.isAutoDrawing) {
                 clearInterval(state.autoIntervalId);
                 state.autoIntervalId = setInterval(() => {
@@ -811,9 +738,6 @@
             }
         }
 
-        /**
-         * Génère la grille récapitulative des 90 numéros
-         */
         function renderMasterBoard() {
             const board = document.getElementById('master-board');
             board.innerHTML = '';
@@ -843,20 +767,14 @@
             }
         }
 
-        /**
-         * Permet à l'animateur de cliquer directement sur un numéro de la grille
-         * pour le sortir ou le retirer en cas d'erreur.
-         */
         function toggleManualNumberOnBoard(num) {
             const idx = state.drawnNumbers.indexOf(num);
             if (idx === -1) {
-                // Ajouter ce numéro comme s'il venait d'être tiré
                 state.availableNumbers = state.availableNumbers.filter(n => n !== num);
                 state.drawnNumbers.push(num);
                 playSound('draw');
                 if (state.autoMark) autoMarkNumberOnCards(num);
             } else {
-                // Retirer ce numéro
                 state.drawnNumbers.splice(idx, 1);
                 state.availableNumbers.push(num);
                 state.availableNumbers.sort((a, b) => a - b);
@@ -864,16 +782,12 @@
             updateUI();
         }
 
-        /**
-         * Réinitialisation complète de la partie avec confirmation modale
-         */
         function confirmResetGame() {
             openConfirmModal(
                 "Nouvelle partie de Loto",
                 "Voulez-vous remettre les 90 boules dans le boulier et retirer tous les jetons posés sur vos cartons ?",
                 () => {
                     initPool();
-                    // Retirer les jetons sur les cartons existants sans changer les numéros des cartons
                     state.cards.forEach(card => {
                         card.marked = Array.from({ length: 3 }, () => Array(9).fill(false));
                         card.achieved = { quine: false, doubleQuine: false, cartonPlein: false };
@@ -884,34 +798,13 @@
             );
         }
 
-        /**
-         * =====================================================================
-         * GÉNÉRATEUR AUTHENTIQUE DE CARTONS DE LOTO FRANÇAIS (3x9, 15 NUMÉROS)
-         * =====================================================================
-         * Règles officielles :
-         * - Grille de 3 lignes x 9 colonnes (27 cases)
-         * - Exactement 15 numéros par carton (5 numéros par ligne, 4 cases vides par ligne)
-         * - Colonnes par dizaines :
-         *   Col 0 : 1 à 9
-         *   Col 1 : 10 à 19
-         *   Col 2 : 20 à 29
-         *   Col 3 : 30 à 39
-         *   Col 4 : 40 à 49
-         *   Col 5 : 50 à 59
-         *   Col 6 : 60 à 69
-         *   Col 7 : 70 à 79
-         *   Col 8 : 80 à 90 (11 numéros)
-         * - Chaque colonne contient au moins 1 numéro et au maximum 3 numéros
-         * - Les numéros d'une même colonne sont triés par ordre croissant de haut en bas.
-         */
         function generateAuthenticFrenchCard(cardIndex, excludedPoolsByCol = null) {
             let valid = false;
             let grid = null;
 
             while (!valid) {
-                // 1. Déterminer combien de numéros chaque colonne aura (total = 15, min = 1, max = 3)
-                const colCounts = Array(9).fill(1); // 9 placés
-                let remaining = 6; // 15 - 9 = 6 à répartir
+                const colCounts = Array(9).fill(1);
+                let remaining = 6;
                 while (remaining > 0) {
                     const c = Math.floor(Math.random() * 9);
                     if (colCounts[c] < 3) {
@@ -920,14 +813,10 @@
                     }
                 }
 
-                // 2. Assigner les lignes pour chaque colonne afin que chaque ligne ait exactement 5 numéros
                 const layout = Array.from({ length: 3 }, () => Array(9).fill(false));
                 const rowCounts = [0, 0, 0];
-
-                // Trier les colonnes par nombre d'éléments décroissant (3 d'abord, puis 2, puis 1) pour garantir une répartition valide
                 const colsOrder = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort((a, b) => colCounts[b] - colCounts[a] || (Math.random() - 0.5));
 
-                let possible = true;
                 for (const col of colsOrder) {
                     const count = colCounts[col];
                     if (count === 3) {
@@ -936,26 +825,22 @@
                             rowCounts[r]++;
                         }
                     } else if (count === 2) {
-                        // Choisir les 2 lignes les moins remplies (avec aléa en cas d'égalité)
                         const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b] || (Math.random() - 0.5));
                         layout[rows[0]][col] = true;
                         layout[rows[1]][col] = true;
                         rowCounts[rows[0]]++;
                         rowCounts[rows[1]]++;
                     } else {
-                        // Choisir la ligne la moins remplie
                         const rows = [0, 1, 2].sort((a, b) => rowCounts[a] - rowCounts[b] || (Math.random() - 0.5));
                         layout[rows[0]][col] = true;
                         rowCounts[rows[0]]++;
                     }
                 }
 
-                // Vérifier que chaque ligne a bien 5 numéros
                 if (rowCounts[0] === 5 && rowCounts[1] === 5 && rowCounts[2] === 5) {
                     valid = true;
                     grid = Array.from({ length: 3 }, () => Array(9).fill(null));
 
-                    // 3. Tirer les numéros de chaque colonne et les trier de haut en bas
                     for (let col = 0; col < 9; col++) {
                         const min = col === 0 ? 1 : col * 10;
                         const max = col === 8 ? 90 : col * 10 + 9;
@@ -965,13 +850,11 @@
                                 pool.push(n);
                             }
                         }
-                        // Repli si le pool restreint n'a pas assez d'éléments
                         if (pool.length < colCounts[col]) {
                             pool = [];
                             for (let n = min; n <= max; n++) pool.push(n);
                         }
 
-                        // Mélange Fisher-Yates
                         for (let i = pool.length - 1; i > 0; i--) {
                             const j = Math.floor(Math.random() * (i + 1));
                             [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -1005,16 +888,11 @@
             };
         }
 
-        /**
-         * Génère de 1 à 6 cartons pour le joueur.
-         * Si 6 cartons sont demandés ("plaque complète"), tente d'utiliser les 90 numéros sans doublon !
-         */
         function generatePlayerCards(count) {
             state.cards = [];
             const usedByCol = Array.from({ length: 9 }, () => new Set());
 
             for (let i = 0; i < count; i++) {
-                // Pour une plaque de 6 cartons, on évite les doublons tant que possible
                 const card = generateAuthenticFrenchCard(i, count === 6 ? usedByCol : null);
                 for (let r = 0; r < 3; r++) {
                     for (let c = 0; c < 9; c++) {
@@ -1026,7 +904,6 @@
                 state.cards.push(card);
             }
 
-            // Si des numéros ont déjà été tirés et que autoMark est actif, les cocher
             if (state.autoMark && state.drawnNumbers.length > 0) {
                 state.drawnNumbers.forEach(num => autoMarkNumberOnCards(num, true));
             }
@@ -1064,9 +941,6 @@
             }
         }
 
-        /**
-         * Coche automatiquement un numéro donné sur tous les cartons du joueur
-         */
         function autoMarkNumberOnCards(num, silent = false) {
             let anyMarked = false;
             state.cards.forEach(card => {
@@ -1085,13 +959,10 @@
             }
         }
 
-        /**
-         * Gère le clic manuel d'un joueur sur une case de son carton
-         */
         function toggleCellMark(cardIndex, row, col) {
             const card = state.cards[cardIndex];
             const num = card.grid[row][col];
-            if (num === null) return; // Case vide non cliquable
+            if (num === null) return;
 
             card.marked[row][col] = !card.marked[row][col];
             if (card.marked[row][col]) {
@@ -1102,10 +973,6 @@
             checkAllCardsObjectives(false);
         }
 
-        /**
-         * Vérifie les objectifs (Quine / 1 ligne, Double Quine / 2 lignes, Carton Plein)
-         * sur l'ensemble des cartons du joueur.
-         */
         function checkAllCardsObjectives(silent = false) {
             const drawnSet = new Set(state.drawnNumbers);
 
@@ -1123,7 +990,6 @@
                     }
                 }
 
-                // Vérifier si tous les numéros cochés sont bien sortis au tirage (anti-fausse quine)
                 let allMarkedAreValid = true;
                 if (state.drawnNumbers.length > 0) {
                     for (let r = 0; r < 3; r++) {
@@ -1136,7 +1002,6 @@
                     }
                 }
 
-                // 1. Quine (1 ligne complète)
                 if (completedLines >= 1 && !card.achieved.quine) {
                     card.achieved.quine = true;
                     if (!silent) {
@@ -1150,7 +1015,6 @@
                     card.achieved.quine = false;
                 }
 
-                // 2. Double Quine (2 lignes complètes)
                 if (completedLines >= 2 && !card.achieved.doubleQuine) {
                     card.achieved.doubleQuine = true;
                     if (!silent) {
@@ -1164,10 +1028,9 @@
                     card.achieved.doubleQuine = false;
                 }
 
-                // 3. Carton Plein (3 lignes complètes = 15 numéros)
                 if (completedLines === 3 && !card.achieved.cartonPlein) {
                     card.achieved.cartonPlein = true;
-                    stopAutoDraw(); // Mettre en pause le tirage auto en cas de Carton Plein !
+                    stopAutoDraw();
                     if (!silent) {
                         triggerCelebration(
                             "CARTON PLEIN !",
@@ -1183,13 +1046,9 @@
             updateObjectiveStats();
         }
 
-        /**
-         * Déclenche les confettis, le son et la modale de victoire
-         */
         function triggerCelebration(title, subtitle, emoji) {
             playSound('win');
 
-            // Confettis festifs
             if (typeof confetti === 'function') {
                 confetti({
                     particleCount: 110,
@@ -1214,9 +1073,6 @@
             modal.classList.remove('flex');
         }
 
-        /**
-         * Met à jour les compteurs d'objectifs (Quine, Double Quine, Carton Plein)
-         */
         function updateObjectiveStats() {
             let quines = 0, doubles = 0, pleins = 0;
             state.cards.forEach(c => {
@@ -1254,9 +1110,6 @@
             }
         }
 
-        /**
-         * Affiche les cartons de Loto dans le Mode Joueur
-         */
         function renderPlayerCards() {
             const container = document.getElementById('cards-container');
             container.innerHTML = '';
@@ -1264,7 +1117,6 @@
             const drawnSet = new Set(state.drawnNumbers);
 
             state.cards.forEach((card, cardIndex) => {
-                // Compter le nombre total de cases cochées sur ce carton
                 let markedTotal = 0;
                 for (let r = 0; r < 3; r++) {
                     for (let c = 0; c < 9; c++) {
@@ -1275,7 +1127,6 @@
                 const cardWrapper = document.createElement('div');
                 cardWrapper.className = `bg-white rounded-3xl shadow-lg border-4 ${card.theme.border} overflow-hidden transition-all`;
 
-                // En-tête du carton (façon carton imprimé d'association)
                 const header = document.createElement('div');
                 header.className = `${card.theme.headerBg} text-white px-4 py-2.5 flex items-center justify-between`;
                 header.innerHTML = `
@@ -1292,12 +1143,10 @@
                 `;
                 cardWrapper.appendChild(header);
 
-                // Grille 3x9 du carton
                 const gridEl = document.createElement('div');
                 gridEl.className = `carton-grid bg-white p-1.5 sm:p-2 gap-1 sm:gap-1.5`;
 
                 for (let r = 0; r < 3; r++) {
-                    // Vérifier si cette ligne est complète (5 cases cochées)
                     let rowCount = 0;
                     for (let c = 0; c < 9; c++) {
                         if (card.grid[r][c] !== null && card.marked[r][c]) rowCount++;
@@ -1310,30 +1159,25 @@
                         const cell = document.createElement('div');
 
                         if (val === null) {
-                            // Case vide traditionnelle
                             cell.className = `aspect-[4/3] sm:aspect-square rounded-lg case-vide border ${card.theme.cellBorder}`;
                         } else {
-                            // Case numérotée cliquable
                             const isDrawnInGame = drawnSet.has(val);
                             cell.onclick = () => toggleCellMark(cardIndex, r, c);
                             cell.title = isDrawnInGame ? `Numéro ${val} déjà tiré ! Cliquez pour cocher/décocher.` : `Numéro ${val}`;
 
                             cell.className = `aspect-[4/3] sm:aspect-square rounded-lg border-2 ${isRowComplete ? 'border-amber-400 bg-amber-50' : card.theme.cellBorder} flex items-center justify-center relative cursor-pointer select-none transition hover:bg-amber-50/60 active:scale-95`;
 
-                            // Numéro imprimé
                             const numSpan = document.createElement('span');
                             numSpan.textContent = val;
                             numSpan.className = `font-festive font-bold text-lg sm:text-2xl md:text-3xl ${isMarked ? 'text-slate-400' : 'text-slate-800'}`;
                             cell.appendChild(numSpan);
 
-                            // Petit point indicateur discret si le numéro est sorti au tirage mais pas encore coché par le joueur
                             if (isDrawnInGame && !isMarked) {
                                 const hintDot = document.createElement('span');
                                 hintDot.className = "w-2 h-2 rounded-full bg-amber-400 absolute top-1 right-1 animate-ping";
                                 cell.appendChild(hintDot);
                             }
 
-                            // Jeton translucide posé si la case est cochée
                             if (isMarked) {
                                 const jeton = document.createElement('div');
                                 jeton.className = "jeton-loto w-4/5 h-4/5 rounded-full absolute flex items-center justify-center text-white font-festive font-bold text-base sm:text-xl pointer-events-none";
@@ -1351,20 +1195,13 @@
             });
         }
 
-        /**
-         * =====================================================================
-         * MISE À JOUR GLOBALE DE L'INTERFACE & UTILITAIRES MODALES / TOASTS
-         * =====================================================================
-         */
         function updateUI() {
             const totalDrawn = state.drawnNumbers.length;
             const lastNum = totalDrawn > 0 ? state.drawnNumbers[totalDrawn - 1] : null;
 
-            // Compteurs
             document.getElementById('drawn-count').textContent = totalDrawn;
             document.getElementById('remaining-count').textContent = `${90 - totalDrawn} boule${90 - totalDrawn > 1 ? 's' : ''} restante${90 - totalDrawn > 1 ? 's' : ''} dans le boulier`;
 
-            // Grosse boule courante
             const numEl = document.getElementById('current-number');
             const ballEl = document.getElementById('current-ball');
             const nickEl = document.getElementById('current-nickname');
@@ -1373,12 +1210,10 @@
                 numEl.textContent = lastNum;
                 nickEl.textContent = `« ${LOTO_NICKNAMES[lastNum]} »`;
 
-                // Relancer l'animation pop de la boule
                 ballEl.classList.remove('animate-pop-ball');
-                void ballEl.offsetWidth; // Force le reflow CSS
+                void ballEl.offsetWidth;
                 ballEl.classList.add('animate-pop-ball');
 
-                // Alternance esthétique boule dorée / boule rouge
                 if (lastNum % 2 === 0) {
                     ballEl.classList.remove('loto-ball-red');
                     ballEl.classList.add('loto-ball-3d');
@@ -1387,7 +1222,6 @@
                     ballEl.classList.add('loto-ball-red');
                 }
 
-                // Mise à jour des bandeaux dans le mode Joueur
                 document.getElementById('joueur-last-num').textContent = lastNum;
                 document.getElementById('joueur-banner-last').textContent = `${lastNum} (${LOTO_NICKNAMES[lastNum]})`;
             } else {
@@ -1399,7 +1233,6 @@
                 document.getElementById('joueur-banner-last').textContent = 'Aucun';
             }
 
-            // Historique des 6 derniers numéros tirés (du plus récent au plus ancien)
             const historyEl = document.getElementById('recent-history');
             if (totalDrawn === 0) {
                 historyEl.innerHTML = '<span class="text-sm text-slate-400 italic">Aucun numéro tiré pour le moment.</span>';
@@ -1417,19 +1250,14 @@
                 });
             }
 
-            // Actualiser le tableau maître des 90 numéros
             renderMasterBoard();
 
-            // Actualiser les cartons si on est sur l'onglet Joueur
             if (state.mode === 'joueur') {
                 renderPlayerCards();
             }
             updateObjectiveStats();
         }
 
-        /**
-         * Modale de confirmation personnalisée (remplace window.confirm)
-         */
         function openConfirmModal(title, message, onConfirm) {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
@@ -1449,9 +1277,6 @@
             state.confirmCallback = null;
         }
 
-        /**
-         * Système de notifications Toast (remplace window.alert)
-         */
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
